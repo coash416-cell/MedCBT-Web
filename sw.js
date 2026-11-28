@@ -1,10 +1,9 @@
 
-const CACHE_NAME = "medcbt-shell-v4";
+const CACHE_NAME = "medcbt-shell-v5";
 
 const APP_FILES = [
   "./index.html",
   "./manifest.webmanifest",
-  "./apple-touch-icon.png",
   "./icon-192.png",
   "./icon-512.png"
 ];
@@ -14,21 +13,22 @@ const NETWORK_TIMEOUT_MS = 4000;
 
 // 1. INSTALLATION
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(cache =>
-      Promise.all(
-        APP_FILES.map(file => {
-          const url = new URL(file, self.registration.scope).href;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
 
-          return cache.add(
-            new Request(url, { cache: "reload" })
-          ).catch(error => {
-            console.warn("MedCBT: could not cache", file, error);
-          });
-        })
-      )
-    )
-  );
+    await Promise.all(
+      APP_FILES.map(file => {
+        const url = new URL(file, self.registration.scope).href;
+        return cache.add(new Request(url, { cache: "reload" }))
+          .catch(error => console.warn("MedCBT: could not cache", file, error));
+      })
+    );
+
+    // index.html is essential: without it, keep the old version.
+    if (!(await cache.match(INDEX_URL))) {
+      throw new Error("MedCBT: index.html was not saved");
+    }
+  })());
 });
 
 // 2. ACTIVATION
