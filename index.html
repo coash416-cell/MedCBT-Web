@@ -824,13 +824,12 @@ body #mbFab:hover{transform:scale(1.07)}#mbFab:active{transform:scale(.95)}
       <section id="v-bank" class="view">
         <div class="page-header">
           <div><h2 class="page-title">Smart Question Bank Manager</h2><p class="page-sub">Organise, inspect, edit and protect your medical question collection</p></div>
-          <div class="flex-row" style="flex-wrap:wrap;gap:6px"><button class="btn btn-sm" onclick="p54.fixOpen()">Fix answers in a bank…</button><button class="btn btn-sm" onclick="openNewBankModal()">+ New Bank</button><button class="btn btn-sm btn-primary" onclick="openEditQModal(null)">+ Add MCQ</button><button class="btn btn-sm" onclick="openWrittenModal(null)">+ Add SAQ / Essay</button><button class="btn btn-sm" onclick="openWrittenPaste()">Paste written Qs</button></div>
+          <div class="flex-row" style="flex-wrap:wrap;gap:6px"><button class="btn btn-sm" onclick="p54.fixOpen()">Fix answers in a bank…</button><button class="btn btn-sm" onclick="openNewBankModal()">+ New Bank</button><button class="btn btn-sm btn-primary" onclick="openEditQModal(null)">+ Add MCQ</button><button class="btn btn-sm" onclick="openWrittenModal(null)">+ Add Essay</button><button class="btn btn-sm" onclick="openWrittenPaste()">Paste written Qs</button></div>
         </div>
         <div class="qbm-stats" id="qbmStats"></div>
         <div class="qbm-tabs" role="tablist">
           <button class="qbm-tab active" data-qbm-tab="overview" onclick="qbmTab('overview')">Overview</button>
           <button class="qbm-tab" data-qbm-tab="explorer" onclick="qbmTab('explorer')">Question Explorer</button>
-          <button class="qbm-tab" data-qbm-tab="organise" onclick="qbmTab('organise')">Smart Organisation</button>
           <button class="qbm-tab" data-qbm-tab="quality" onclick="qbmTab('quality')">Quality Control</button>
           <button class="qbm-tab" data-qbm-tab="bulk" onclick="qbmTab('bulk')">Bulk Management</button>
           <button class="qbm-tab" data-qbm-tab="backup" onclick="qbmTab('backup')">Backup &amp; Export</button>
@@ -838,7 +837,6 @@ body #mbFab:hover{transform:scale(1.07)}#mbFab:active{transform:scale(.95)}
         <div class="qbm-panel active" id="qbm-overview">
           <div class="qbm-quick-grid">
             <button class="qbm-action" onclick="qbmTab('explorer')"><span>⌕</span><b>Browse questions</b><small>Search and filter your collection</small></button>
-            <button class="qbm-action" onclick="qbmTab('organise')"><span>✦</span><b>Smart organise</b><small>Classify questions with AI assistance</small></button>
             <button class="qbm-action" onclick="qbmTab('quality');qbmScanQuality()"><span>✓</span><b>Check quality</b><small>Find missing answers and duplicates</small></button>
             <button class="qbm-action" onclick="qbmTab('backup')"><span>⇩</span><b>Back up bank</b><small>Export a copy of your questions</small></button>
           </div>
@@ -850,7 +848,7 @@ body #mbFab:hover{transform:scale(1.07)}#mbFab:active{transform:scale(.95)}
               <div><label class="lbl">Question Bank</label><select id="bkSelect" onchange="resetBankPage();renderBank()"></select></div>
               <div><label class="lbl">Course</label><select id="bkCourse" onchange="resetBankPage();renderBank()"></select></div>
               <div><label class="lbl">Topic / Subtopic</label><select id="bkTopic" onchange="resetBankPage();renderBank()"></select></div>
-              <div><label class="lbl">Question Type</label><select id="bkType" onchange="resetBankPage();renderBank()"><option value="all">All types</option><option value="mcq">MCQ</option><option value="saq">SAQ</option><option value="essay">Essay</option></select></div>
+              <div><label class="lbl">Question Type</label><select id="bkType" onchange="resetBankPage();renderBank()"><option value="all">All types</option><option value="mcq">MCQ</option><option value="essay">Essay</option></select></div>
             </div>
             <div class="grid-2" style="margin-bottom:12px">
               <div><label class="lbl">Source</label><select id="bkSource" onchange="resetBankPage();renderBank()"><option value="all">All sources</option></select></div>
@@ -860,9 +858,6 @@ body #mbFab:hover{transform:scale(1.07)}#mbFab:active{transform:scale(.95)}
           </div>
           <div class="flex-row mb-2" style="justify-content:space-between"><span id="bkCountLabel" class="text-sm text-muted">0 questions</span><div class="flex-row" id="bkPager"></div></div>
           <div id="bkList"></div>
-        </div>
-        <div class="qbm-panel" id="qbm-organise">
-          <div class="card"><h3 class="card-title">Smart Organisation</h3><p class="text-sm text-muted">Use Smart Arranger to classify existing questions by course and topic. It should leave uncertain matches for your review and preserve question wording and answers.</p><div class="qbm-info">AI suggestions are not applied silently. Review proposed changes before accepting them.</div><div class="flex-row mt-3"><button class="btn btn-primary" onclick="window.openSmartArranger ? window.openSmartArranger() : toast('Smart Arranger is unavailable in this build.')">Open Smart Arranger</button><button class="btn" onclick="qbmTab('explorer')">Review question bank</button></div></div>
         </div>
         <div class="qbm-panel" id="qbm-quality">
           <div class="card"><div class="card-header"><div><h3 class="card-title">Question Quality Check</h3><p class="text-sm text-muted">Find issues without automatically deleting or changing your questions.</p></div><button class="btn btn-primary btn-sm" onclick="qbmScanQuality()">Scan question bank</button></div><div id="qbmQualityResults"><p class="text-muted text-sm">Run a scan to inspect missing answers, incomplete questions and possible duplicates.</p></div></div>
@@ -2644,7 +2639,7 @@ function normalizeQuestion(rawQ, fallbackBankId) {
       flagged: false
     }, rawQ.stats || {})
   };
-  if (W) { out.type = rawQ.type; out.model = String(rawQ.model || ''); out.rubric = Array.isArray(rawQ.rubric) ? rawQ.rubric.map(x => String(x).trim()).filter(Boolean) : []; }
+  if (W) { out.type = 'essay'; if (rawQ.type === 'saq' || rawQ.wasSaq) out.wasSaq = true; out.model = String(rawQ.model || ''); out.rubric = Array.isArray(rawQ.rubric) ? rawQ.rubric.map(x => String(x).trim()).filter(Boolean) : []; }
   if (rawQ.sr) out.sr = rawQ.sr;
   if (rawQ.bm) out.bm = true;
   return out;
@@ -2724,6 +2719,8 @@ async function reloadAllFromDB() {
   AppState.questions = await dbGetAll('questions');
   AppState.attempts = await dbGetAll('attempts');
   AppState.attempts.sort((a, b) => b.date - a.date);
+  /* 6.0.5: SAQ and Essay are one type. Existing SAQ records are converted in place (same id, answers, bookmarks and progress kept). */
+  try { const mig = AppState.questions.filter(q => q && q.type === 'saq'); if (mig.length) { mig.forEach(q => { q.type = 'essay'; q.wasSaq = true; if (!Array.isArray(q.o)) q.o = []; }); await dbPutMany('questions', mig); } } catch (e) { console.warn('SAQ to Essay conversion could not be saved yet', e); }
 }
 
 /* --------------------------------------------------------------------------
@@ -4925,7 +4922,7 @@ function openWrittenModal(qId) {
       <div><label class="lbl">Topic</label><input type="text" id="wqTopic" class="input" value="${esc(q ? q.topic : 'General')}"></div>
     </div>
     <label class="lbl">Type</label>
-    <select id="wqType" class="mb-2"><option value="saq" ${q && q.type === 'essay' ? '' : 'selected'}>Short answer (SAQ)</option><option value="essay" ${q && q.type === 'essay' ? 'selected' : ''}>Essay</option></select>
+    <select id="wqType" class="mb-2"><option value="essay" selected>Essay</option></select>
     <label class="lbl">Source</label><input type="text" id="wqSource" class="input mb-2" placeholder="Past questions, lecturer materials, AI-generated..." value="${esc(q ? (q.source || 'Not specified') : 'Manual entry')}">
     <label class="lbl">Question</label><textarea id="wqQ" rows="3" class="mb-2">${esc(q ? q.q : '')}</textarea>
     <label class="lbl">Model answer</label><textarea id="wqModel" rows="6" class="mb-2">${esc(q ? q.model : '')}</textarea>
@@ -4968,7 +4965,7 @@ function openWrittenPaste() {
     <h3 class="card-title mb-2">Paste written questions</h3>
     <p class="text-sm text-muted">Format: <b>Q:</b> question, <b>A:</b> model answer, optional <b>M:</b> marking points. Without M: lines, each bulleted or numbered line of the answer becomes a marking point.</p>
     <div class="grid-2 mb-2"><input type="text" id="wpCourse" class="input" value="Gross Anatomy"><input type="text" id="wpTopic" class="input" value="General"></div>
-    <select id="wpType" class="mb-2"><option value="saq">Short answer (SAQ)</option><option value="essay">Essay</option></select>
+    <select id="wpType" class="mb-2"><option value="essay">Essay</option></select>
     <textarea id="wpText" rows="10" placeholder="Q: Describe the brachial plexus.&#10;A: Formed by the ventral rami of C5–T1.&#10;- Roots C5–T1&#10;- Trunks upper, middle, lower"></textarea>
     <div class="flex-row mt-3" style="justify-content:flex-end"><button class="btn" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" onclick="saveWrittenPaste('${sel}')">Save questions</button></div>`);
@@ -5658,7 +5655,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
     ${sec('2 · Finding your way around', '<p><b>On a phone</b> the bar at the bottom has Home, Exam, Banks, Import, More and Settings. Tap <b>More</b> for everything else. <b>On a laptop</b> the menu is on the left.</p>' + li([
       '<b>Dashboard</b>: totals, mastery by subject, recent exams, and the buttons <i>Practice Weak Areas</i> and <i>Quick 20-Q Mock</i>.',
       '<b>CBT Practice Exam</b>: set up and take a practice exam.',
-      '<b>Question Banks</b> (Question Bank Manager): browse, add, edit, split, de-duplicate, export and print questions, plus tabs for Smart Organisation, Quality Control, Bulk Management and Backup (section 26).',
+      '<b>Question Banks</b> (Question Bank Manager): browse, add, edit, split, de-duplicate, export and print questions, plus tabs for Quality Control, Bulk Management and Backup (section 26).',
       '<b>Courses &amp; Topics</b>: your subjects and their topics. Add your own.',
       '<b>Import questions</b>: bring in CBT HTML files, PDF, Word, PowerPoint, pictures, text or JSON (section 4).',
       '<b>Global Search</b>: search every question, option and explanation (type at least 2 letters).',
@@ -5694,7 +5691,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
       '<b>Split by Course</b> sorts a mixed bank into courses. <b>Merge ticked</b> (Overview tab) joins banks you tick. Each bank has an <b>Export</b> button, and <b>Export filtered</b> saves what you are viewing. <b>Deduplicate</b> deletes repeated questions (same wording) from the selected bank, so back up first; Quality Control also lists possible duplicates for you to review.'
     ]) + '<p class="text-sm text-muted">Needs internet: OCR for scans and pictures, and Gemini. Word and PowerPoint may need the app to have been opened online. Old .doc and .ppt files must be saved as .docx, .pptx or PDF first.</p>')}
     ${sec('5 · Written questions (short answer and essay)', li([
-      'Question Banks → <b>+ Add SAQ / Essay</b> to add one. Write the question, a <b>model answer</b> and <b>marking points</b> (one per line, one mark each).',
+      'Question Banks → <b>+ Add Essay</b> to add one. Write the question, a <b>model answer</b> and <b>marking points</b> (one per line, one mark each).',
       '<b>Paste written Qs</b> adds many at once. Format: <b>Q:</b> the question, <b>A:</b> the model answer, and optional <b>M:</b> lines for marking points. Without M: lines, each bulleted or numbered line of your answer becomes a marking point.',
       'To practise: Spaced Review → <b>Add written questions</b>, then <b>Practise written now</b>. Type your answer from memory, tap <b>Show model answer</b>, and tick the marking points you covered. You get a mark and a suggested rating.',
       'Written questions never appear in normal MCQ exams.'
@@ -6746,7 +6743,6 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
   const saveCards=a=>localStorage.setItem('medcbt_ai_flashcards_v1',JSON.stringify(a));
   function addActionButtons(){
     const ch=$id('v-courses');
-    if(ch){const head=ch.querySelector('.page-header');if(head&&!$id('smartArrangeBtn')){const b=document.createElement('button');b.id='smartArrangeBtn';b.className='btn btn-primary btn-sm';b.textContent='✦ Smart Arrange';b.onclick=openArrange;b.style.marginLeft='8px';head.appendChild(b)}}
     const mh=$id('v-marks');
     if(mh){const head=mh.querySelector('.page-header');if(head&&!$id('aiFlashBtn')){const b=document.createElement('button');b.id='aiFlashBtn';b.className='btn btn-primary btn-sm';b.textContent='✦ AI Flashcards';b.onclick=openAICards;b.style.marginLeft='8px';head.appendChild(b)}if(head&&!$id('savedAICardsBtn')&&getCards().length){const b=document.createElement('button');b.id='savedAICardsBtn';b.className='btn btn-sm';b.textContent='Review AI cards ('+getCards().length+')';b.onclick=()=>showAICards(getCards());b.style.marginLeft='6px';head.appendChild(b)}}
   }
@@ -6758,44 +6754,8 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
   const baseCSS=`<style>.ma-panel{max-width:760px}.ma-progress{height:8px;background:var(--border,#ddd);border-radius:20px;overflow:hidden}.ma-progress>i{display:block;height:100%;width:0;background:var(--primary,#2563eb);transition:width .2s}.ma-muted{font-size:12px;opacity:.72}.ma-card{border:1px solid var(--border,#ddd);border-radius:12px;padding:12px;margin:8px 0}.ma-flip{min-height:130px;display:grid;place-items:center;text-align:center;font-size:18px;font-weight:600;padding:18px;cursor:pointer}.ma-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.ma-tutor-chat{height:min(55vh,560px);min-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2,transparent)}.ma-tutor-welcome{text-align:center;max-width:520px;margin:50px auto;color:var(--text)}.ma-tutor-welcome p{margin-top:8px}.ma-tutor-msg{max-width:88%;padding:12px 14px;border-radius:13px;margin:10px 0;white-space:pre-wrap;line-height:1.55}.ma-tutor-user{margin-left:auto;background:var(--primary-soft);border:1px solid var(--border)}.ma-tutor-ai{margin-right:auto;background:var(--surface);border:1px solid var(--border)}.ma-tutor-composer{border-top:1px solid var(--border);padding-top:12px;margin-top:10px}.ma-tutor-composer textarea{width:100%;resize:vertical}.ma-tutor-composer .btn{white-space:nowrap}@media(max-width:600px){.ma-tutor-msg{max-width:96%}.ma-tutor-chat{height:52vh;padding:10px}}</style>`;
   if(!document.getElementById('medcbtAiUpgradeStyles')){const st=document.createElement('style');st.id='medcbtAiUpgradeStyles';st.textContent=`.ma-tutor-chat{height:min(55vh,560px);min-height:260px;overflow:auto;border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface-2,transparent)}.ma-tutor-welcome{text-align:center;max-width:520px;margin:50px auto;color:var(--text)}.ma-tutor-welcome p{margin-top:8px}.ma-tutor-msg{max-width:88%;padding:12px 14px;border-radius:13px;margin:10px 0;white-space:pre-wrap;line-height:1.55}.ma-tutor-user{margin-left:auto;background:var(--primary-soft);border:1px solid var(--border)}.ma-tutor-ai{margin-right:auto;background:var(--surface);border:1px solid var(--border)}.ma-tutor-composer{border-top:1px solid var(--border);padding-top:12px;margin-top:10px}.ma-tutor-composer textarea{width:100%;resize:vertical}.ma-tutor-composer .btn{white-space:nowrap}@media(max-width:600px){.ma-tutor-msg{max-width:96%}.ma-tutor-chat{height:52vh;padding:10px}}`;document.head.appendChild(st)}
   
-  function openArrange(){
-    if(typeof AppState==='undefined')return toast('App is still loading. Try again.');
-    const n=AppState.questions.length;
-    openModal(`${baseCSS}<div class="ma-panel"><h3 class="card-title">✦ Smart Arranger</h3><p class="text-sm text-muted">Organises existing questions by course and topic. Fast keyword matching handles clear cases first; Gemini handles the remaining questions in batches.</p><div class="ma-card"><b>${n.toLocaleString()} questions</b><p class="ma-muted">Your existing question banks and answers are preserved. Uncertain classifications are left for review.</p></div><label class="lbl">Arrangement method</label><select id="maMode" class="input"><option value="smart">Fast + AI (recommended)</option><option value="fast">Fast local matching only</option><option value="ai">AI classification for all questions</option></select><label class="lbl" style="display:block;margin-top:10px"><input id="maCreate" type="checkbox" checked> Allow AI to create missing topics</label><div id="maStatus" class="text-sm text-muted" style="margin:12px 0">Ready to organise your question bank.</div><div class="ma-progress"><i id="maBar"></i></div><div class="ma-actions" style="margin-top:14px"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn btn-primary" id="maGo" onclick="window.runSmartArrange()">Start arranging</button></div></div>`);
-  }
-  window.openSmartArranger=openArrange;
   function norm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
-  function localGuess(q,courses){
-    const text=norm([q.q,q.e,(q.o||[]).join(' ')].join(' '));let best=null,score=0;
-    for(const c of courses){for(const t of (c.topics||[])){const words=norm(t).split(' ').filter(w=>w.length>2);let sc=0;for(const w of words)if(text.includes(w))sc+=w.length>6?3:1;const cw=norm(c.name).split(' ').filter(w=>w.length>3);for(const w of cw)if(text.includes(w))sc+=1;if(sc>score){score=sc;best={course:c.name,topic:t,score:sc}}}}
-    const explicit=norm(q.course||'');if(explicit){const c=courses.find(x=>norm(x.name)===explicit);if(c&&(!best||score<2))best={course:c.name,topic:q.topic||c.topics?.[0]||'General',score:2}}
-    return best&&score>=2?best:null;
-  }
   function parseJSON(txt){const clean=String(txt||'').replace(/```(?:json)?/gi,'').trim();const a=clean.indexOf('['),b=clean.lastIndexOf(']');if(a>=0&&b>a)return JSON.parse(clean.slice(a,b+1));const x=clean.indexOf('{'),y=clean.lastIndexOf('}');if(x>=0&&y>x){const o=JSON.parse(clean.slice(x,y+1));return o.items||o.results||[]}throw Error('AI returned an unreadable classification.');}
-  window.runSmartArrange=async function(){
-    const btn=$id('maGo'),status=$id('maStatus'),bar=$id('maBar');if(!btn||!AppState)return;btn.disabled=true;
-    const qs=AppState.questions.slice(),courses=AppState.courses.slice();if(!courses.length){status.textContent='Create at least one course first.';btn.disabled=false;return}
-    const mode=$id('maMode').value,allowCreate=$id('maCreate').checked;let done=0,local=0,ai=0,uncertain=0,created=0;const updates=[];
-    const update=(msg)=>{status.textContent=msg;bar.style.width=Math.round(done/Math.max(qs.length,1)*100)+'%'};
-    const pending=[];
-    for(const q of qs){const g=mode==='ai'?null:localGuess(q,courses);if(g){q.course=g.course;q.topic=g.topic;updates.push(q);local++;done++}else pending.push(q)}
-    update(`Fast pass: ${local} classified. ${pending.length} need deeper matching.`);
-    if(mode!=='fast'&&pending.length){
-      if(typeof gem!=='function'){uncertain=pending.length}else{
-        const batchSize=24;
-        for(let i=0;i<pending.length;i+=batchSize){const batch=pending.slice(i,i+batchSize);const catalog=courses.map(c=>({course:c.name,topics:c.topics||[]}));
-          const payload=batch.map((q,j)=>({id:q.id,question:String(q.q||'').slice(0,420),options:(q.o||[]).slice(0,5),answer:q.a>=0?q.o?.[q.a]||'':'',explanation:String(q.e||'').slice(0,220)}));
-          try{const out=parseJSON(await gem(`Classify each medical exam question into the best existing course and topic. Use ONLY the supplied catalog unless no topic fits and createTopic is true. Consider the question, options, correct answer and explanation. Return ONLY JSON array [{"id":"...","course":"...","topic":"...","confidence":0.0}]. If unsure use confidence below 0.65. Catalog: ${JSON.stringify(catalog)}. createTopic=${allowCreate}. Questions: ${JSON.stringify(payload)}`));
-            const map=new Map(out.map(x=>[String(x.id),x]));for(const q of batch){const x=map.get(String(q.id));if(x&&x.course&&x.topic&&Number(x.confidence??0.7)>=0.65){let c=courses.find(c=>norm(c.name)===norm(x.course));if(!c&&allowCreate){c={id:uid('crs'),name:String(x.course).trim(),topics:[]};courses.push(c);await dbPut('courses',c);created++}if(c){let t=String(x.topic).trim();if(!c.topics.some(z=>norm(z)===norm(t))&&allowCreate){c.topics.push(t);await dbPut('courses',c);created++}if(c.topics.some(z=>norm(z)===norm(t))||allowCreate){q.course=c.name;q.topic=t;updates.push(q);ai++;}else uncertain++}else uncertain++}else uncertain++;done++;}
-          }catch(e){uncertain+=batch.length;done+=batch.length;console.warn('Smart Arranger batch failed',e)}
-          update(`Arranging… ${done}/${qs.length} processed · ${local} fast · ${ai} AI · ${uncertain} need review`);
-        }
-      }
-    }else uncertain=pending.length;
-    if(updates.length)await dbPutMany('questions',updates);await reloadAllFromDB();refreshAllSelectors();renderCourses();
-    update(`Finished: ${local+ai} arranged (${local} fast, ${ai} AI). ${uncertain} need manual review. ${created} new courses/topics created.`);btn.textContent='Done';btn.disabled=false;toast(`Smart Arranger organised ${local+ai} questions.`);
-  };
-
   let tutorHistory=[];window.__tutorGet=()=>tutorHistory;window.__tutorSet=h=>{tutorHistory=h};window.__tutorMd=t=>tutorMd(t);
   function openAITutor(){go('tutor')}
   window.useTutorPrompt=function(prefix){const inp=$id('aitPrompt');if(inp){inp.value=prefix;inp.focus()}};
@@ -6924,7 +6884,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
     });
     organize();
   }
-  const GROUPS = [['', ['dash']], ['Practice', ['exam', 'viva', 'essay', 'saq', 'cases', 'spot', 'hy']], ['Revise', ['revise', 'review', 'marks', 'bookmarks']], ['Learn with AI', ['tutor', 'notes', 'lab', 'ai']], ['Library', ['bank', 'courses', 'upload', 'lib', 'search']], ['Insights', ['progress', 'perf', 'profile']], ['Help', ['guide', 'settings']]];
+  const GROUPS = [['', ['dash']], ['Practice', ['exam', 'viva', 'essay', 'cases', 'spot', 'hy']], ['Revise', ['revise', 'review', 'marks', 'bookmarks']], ['Learn with AI', ['tutor', 'notes', 'lab', 'ai']], ['Library', ['bank', 'courses', 'upload', 'lib', 'search']], ['Insights', ['progress', 'perf', 'profile']], ['Help', ['guide', 'settings']]];
   function organize() {
     const side = q$('#sideNav'); if (!side) return;
     side.querySelectorAll('.nav-group').forEach((x) => x.remove());
@@ -7141,7 +7101,7 @@ Return ONLY a JSON array, no markdown fences: [{"q":"...","o":["..."],"a":0,"e":
       }
       if (save.length) { await dbPutMany('courses', save); await reloadAllFromDB(); refreshAllSelectors(); if (q$('#v-courses.active')) renderCourses(); renderLab(); }
       localStorage.setItem('p53_courses_v2', '1');
-      if (manual || save.length) toast(save.length ? `Added ${addedC} course${addedC === 1 ? '' : 's'} and ${addedT} topic${addedT === 1 ? '' : 's'}. Tap ✦ Smart Arrange on Courses & Topics to sort your questions into them.` : 'All five courses and their topics are already there.');
+      if (manual || save.length) toast(save.length ? `Added ${addedC} course${addedC === 1 ? '' : 's'} and ${addedT} topic${addedT === 1 ? '' : 's'}. Use Bulk Management in the question bank to move questions into them.` : 'All five courses and their topics are already there.');
     } catch (e) { console.warn(e); if (manual) toast('Could not add courses: ' + (e.message || e)); } finally { seeding = false; }
   }
   const _rc = window.renderCourses;
@@ -7162,11 +7122,11 @@ Return ONLY a JSON array, no markdown fences: [{"q":"...","o":["..."],"a":0,"e":
     const li = (a) => '<ul style="padding-left:20px;margin:6px 0">' + a.map((t) => '<li style="margin:5px 0">' + t + '</li>').join('') + '</ul>';
     const d = (id, title, items) => `<details class="gd card" ${id ? `id="${id}"` : ''}><summary>${title}</summary><div class="gdb">${li(items)}</div></details>`;
     g.insertAdjacentHTML('beforeend',
-      d('gdP53', '15 · Earlier versions', ['The sidebar is now grouped: <b>Dashboard</b> on top, then <b>Practice</b>, <b>Revise</b>, <b>Learn with AI</b>, <b>Library</b>, <b>Insights</b> and <b>Help</b>. On a phone, open <b>More</b> for the same groups.', 'New screens: <b>Smart Revision</b>, <b>AI Question Lab</b> and <b>Performance</b> (sections 16 to 18). The <b>Dashboard</b> now opens with a summary of what needs attention today.', '<b>Courses</b>: the first time you open this version it adds the same starter courses and topics as Pro AI Smart: <b>Gross Anatomy, Histology, Embryology, Physiology</b> and <b>Biochemistry</b>. Anything you already have is kept and nothing is duplicated. If you delete some later, tap <b>Add my 2nd MBBS courses</b> on <b>Courses &amp; Topics</b> to bring back the missing courses and topics. Then tap <b>✦ Smart Arrange</b> on the same screen to sort your existing questions into them (section 19). You can rename, add or delete courses and topics freely.', 'Your Gemini keys are now stored encrypted (section 20). Nothing else about your saved data changed, so you can open this version on the same device and keep everything.']) +
+      d('gdP53', '15 · Earlier versions', ['The sidebar is now grouped: <b>Dashboard</b> on top, then <b>Practice</b>, <b>Revise</b>, <b>Learn with AI</b>, <b>Library</b>, <b>Insights</b> and <b>Help</b>. On a phone, open <b>More</b> for the same groups.', 'New screens: <b>Smart Revision</b>, <b>AI Question Lab</b> and <b>Performance</b> (sections 16 to 18). The <b>Dashboard</b> now opens with a summary of what needs attention today.', '<b>Courses</b>: the first time you open this version it adds the same starter courses and topics as Pro AI Smart: <b>Gross Anatomy, Histology, Embryology, Physiology</b> and <b>Biochemistry</b>. Anything you already have is kept and nothing is duplicated. If you delete some later, tap <b>Add my 2nd MBBS courses</b> on <b>Courses &amp; Topics</b> to bring back the missing courses and topics. To move existing questions into them, use <b>Bulk Management</b> or <b>Edit</b> in the question bank. You can rename, add or delete courses and topics freely.', 'Your Gemini keys are now stored encrypted (section 20). Nothing else about your saved data changed, so you can open this version on the same device and keep everything.']) +
       d('', '16 · Smart Revision (today\'s session)', ['Open <b>Smart Revision</b> (Dashboard button or the sidebar). Pick <b>10, 20 or 30 min</b>: the app builds that many questions, about one per minute.', 'The mix is, in order: spaced-review cards that are due, questions you got wrong more often than right, questions from your three weakest topics, then new questions. The four boxes show how many came from each.', 'Tap <b>Start</b>. Answers show straight after each question. The session counts as a normal exam, so your scores, spaced-review dates and Performance charts update.', 'Below the plan, <b>Weakest topics</b> lists topics where you have answered at least 3 questions. Tap <b>Practise</b> next to one to drill only that topic. <b>Open Spaced Review</b> shows your due cards.', 'If a box shows 0, that source is empty for now (for example no cards are due). The app fills the session from the next source instead.']) +
       d('', '17 · AI Question Lab (needs internet and a Gemini key)', ['Open <b>AI Question Lab</b>, type a topic (for example <i>brachial plexus</i>), and choose the course, the bank to save into, how many questions (5 to 20), the style, the difficulty and 4 or 5 options.', 'Styles: <b>Direct recall</b>, <b>Clinical vignette</b>, <b>Mechanism and application</b> and <b>Anatomical relations</b>. Tap <b>Generate</b>. Questions are written in batches of 10, so 20 questions take two calls.', 'The questions appear for review. The correct option is marked ✓ and the explanation is under each one. <b>Untick</b> any you do not want. Nothing is saved until you tap <b>Save ticked</b> or <b>Save and practise</b>.', 'The count shown is the real number received. Questions that repeat something already in your banks, or that had a broken answer key, are dropped, so you may get fewer than you asked for. Tap <b>Generate</b> again for more.', 'AI can be wrong. Check answers that matter against your notes before an exam. Without a key, add one in <b>Settings &amp; AI</b> (section 9).']) +
       d('', '18 · Performance', ['<b>Answers recorded</b> and <b>Accuracy</b> cover every question you have answered. <b>Day streak</b> counts days in a row with an exam or a spaced-review card. <b>Best exam</b> also shows your average seconds per question.', 'The bar chart shows questions answered over the last 14 days (today is pink). The line chart shows your last 15 exam scores against the 70% mark.', '<b>Accuracy by course</b> ranks your courses. The strongest and weakest are named once each has at least 5 answers.', 'Charts fill in as you practise. A new device or a cleared browser starts empty unless you restore a backup (section 10).']) +
-      d('', '19 · AI Tutor, Smart Arranger and AI flashcards (need internet and a Gemini key)', ['<b>AI Tutor</b> is a chat for explaining mechanisms, building clinical cases, quizzing you or comparing topics. Press <b>Enter</b> to send and <b>Shift+Enter</b> for a new line. <b>New conversation</b> clears it.', '<b>Smart Arranger</b> is on the <b>Courses &amp; Topics</b> screen (✦ button). It sorts questions into your courses and topics. <b>Fast</b> uses keyword matching on your device only. <b>Fast + AI</b> sends the unclear ones to Gemini. Questions it cannot place with confidence are left alone for you to sort by hand.', '<b>AI Flashcards</b> is on the <b>Bookmarks &amp; Flashcards</b> screen (✦ button). Choose the source and how many cards, then flip through them.']) +
+      d('', '19 · AI Tutor and AI flashcards (need internet and a Gemini key)', ['<b>AI Tutor</b> is a chat for explaining mechanisms, building clinical cases, quizzing you or comparing topics. Press <b>Enter</b> to send and <b>Shift+Enter</b> for a new line. <b>New conversation</b> clears it.', '<b>AI Flashcards</b> is on the <b>Bookmarks &amp; Flashcards</b> screen (✦ button). Choose the source and how many cards, then flip through them.']) +
       d('', '20 · Your API keys are encrypted', ['Keys you save in <b>Settings &amp; AI</b> are stored as encrypted data (AES-GCM, 256-bit) on this device. The green line under the key box confirms it. Keys you saved with an older version are encrypted automatically the first time you open this version.', 'Keys are <b>not</b> included in <b>Back up everything</b>. After restoring a backup on a new device, enter your keys again.', 'This protects the stored copy, for example if someone reads your browser files or a shared backup. It does not stop someone who is using this open app on your unlocked device, so keep the device locked.', 'If you clear this browser\'s site data, the keys and the lock are both removed. Paste your keys again and tap <b>Save AI Config</b>. If the line under the key box turns orange, this browser blocked encryption and your keys are stored as plain text, so avoid shared computers.']) +
       d('', '21 · AI Study Notes', ['Open <b>AI Study Notes</b> (under Learn with AI, or <b>More</b> on a phone). Choose any file from your <b>Study Library</b>, or choose <b>Paste text</b>.', 'Pick the kind of notes: <b>High-yield summary</b>, <b>Detailed study notes</b>, <b>Structured revision notes</b>, <b>Mnemonics</b>, <b>Clinical correlations</b> or <b>Likely viva questions</b>, then tap <b>Generate</b>.', 'Leave the page / slide range empty to cover the <b>whole file</b>. Long files are read in several parts, in order. Pictures of visual pages and slides, and figures in documents, are sent to Gemini with the text.', 'Open the <b>coverage report</b> above the notes. It shows whether anything was not processed, not confirmed, unclear or unreadable. "Read" is Gemini\'s own report, so it is not proof that every detail made it into the notes.', 'If a limit or connection problem stops it, the notes are marked <b>PARTIAL</b>. Tap <b>Finish missing parts</b> while the app is still open. After closing the app, use <b>Regenerate</b>. <b>Stop</b> takes effect after the current request.', 'Long files use several Gemini requests, so they use more of your daily limit.', 'Notes are <b>saved automatically</b> on this device with the name of their source. Each new set is kept separately. Use <b>Saved notes</b> to open, rename or delete them, or tap <b>Notes</b> on a file in Study Library. Deleting a file keeps its notes.', '<b>Back up everything</b> includes saved notes. AI can make mistakes: check important facts against your lecture notes and textbooks.']));
   }
@@ -7711,7 +7671,7 @@ Return ONLY a JSON array, no markdown fences: [{"q":"...","o":["..."],"a":0,"e":
 (function () {
   'use strict';
   const SECS = [
-    ['Practice', [['exam', 'CBT Practice'], ['viva', 'Viva Voce'], ['essay', 'Essay Exam'], ['saq', 'SAQ Exam'], ['cases', 'Clinical Cases'], ['spot', 'Histology Spotter'], ['hy', 'High-Yield Frequency']]],
+    ['Practice', [['exam', 'CBT Practice'], ['viva', 'Viva Voce'], ['essay', 'Essay Exam'], ['cases', 'Clinical Cases'], ['spot', 'Histology Spotter'], ['hy', 'High-Yield Frequency']]],
     ['Revise', [['revise', 'Smart Revision'], ['review', 'Spaced Review'], ['marks', 'Flashcards'], ['bookmarks', 'Bookmarks']]],
     ['Learn with AI', [['tutor', 'AI Tutor'], ['notes', 'AI Study Notes'], ['lab', 'AI Question Lab'], ['ai', 'Questions from my notes']]],
     ['Library', [['courses', 'Courses &amp; Topics'], ['lib', 'Study Library'], ['search', 'Global Search']]],
@@ -7818,19 +7778,58 @@ Return ONLY a JSON array, no markdown fences: [{"q":"...","o":["..."],"a":0,"e":
   /* =====================================================================
      ANSWER KEYS
      ===================================================================== */
-  function parseKey(text) {
-    text = String(text || '').replace(/\r/g, '\n');
-    const map = new Map(); let seq = [], m;
+  function keyEntries(text) {
+    const map = new Map(), conflicts = new Set(); let seq = [], m;
+    const put = (n, v) => { if (map.has(n)) { if (map.get(n) !== v) conflicts.add(n); } else map.set(n, v); };
     const rr = /(?<!\d)(\d{1,4})\s*(?:-|–|to)\s*(\d{1,4})\s*[:=]\s*([A-Ea-e][A-Ea-e\s,;.]*)/g;
-    while ((m = rr.exec(text))) { const ls = m[3].replace(/[^A-Ea-e]/g, '').toUpperCase().split(''); for (let n = +m[1], i = 0; n <= +m[2] && i < ls.length; n++, i++) map.set(n, LET.indexOf(ls[i])); }
+    while ((m = rr.exec(text))) { const ls = m[3].replace(/[^A-Ea-e]/g, '').toUpperCase().split(''); for (let n = +m[1], i = 0; n <= +m[2] && i < ls.length; n++, i++) put(n, LET.indexOf(ls[i])); }
     const re = /(?<![\d.])(?:Q(?:uestion)?\s*)?(\d{1,4})\s*[.):\-–=]*\s*\(?([A-Ea-e])\)?(?![A-Za-z0-9])/gi;
-    while ((m = re.exec(text))) { const n = +m[1]; if (!map.has(n)) map.set(n, LET.indexOf(m[2].toUpperCase())); }
+    while ((m = re.exec(text))) put(+m[1], LET.indexOf(m[2].toUpperCase()));
     if (map.size < 2) {
-      map.clear();
+      map.clear(); conflicts.clear();
       const toks = text.split(/[\s,;]+/).filter(Boolean), good = toks.filter((t) => /^[A-Ea-e]$/.test(t) || /^[A-Ea-e]{3,}$/.test(t));
       if (toks.length >= 3 && good.length / toks.length >= 0.7) seq = good.join('').toUpperCase().split('').map((c) => LET.indexOf(c));
     }
-    return { map, seq, n: map.size || seq.length };
+    return { map, seq, conflicts };
+  }
+  /* A heading in the key: "SECTION 3 | NEUROPHYSIOLOGY", or the title of a section found in the questions. */
+  function keyHeading(line, known) {
+    const t = String(line || '').trim(); if (!t || t.length > 110) return null;
+    const m = t.match(/^(?:SECTION|PART|UNIT)\s+(\d{1,2})\b\s*(?:[|:–—-]+\s*(.*))?$/i);
+    if (m) return { no: m[1], title: (m[2] || '').split('|')[0].replace(/\s*\(.*$/, '').trim(), rest: '', written: /\b(?:essays?|short[- ]?notes?|saqs?|theory|written)\b/i.test(m[2] || '') && !/\bMCQ/i.test(m[2] || '') };
+    for (const k of known || []) {
+      if (!k.title || norm(k.title).length < 4) continue;
+      const esc2 = String(k.title).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+      const mm = t.match(new RegExp('^\\s*(?:\\d{1,2}\\s*[.)]\\s*)?' + esc2 + '\\b\\s*(?:\\([^)]*\\)\\s*)?(?:[:|–—-]\\s*)?(.*)$', 'i'));
+      if (mm && (!mm[1].trim() || /\d/.test(mm[1]))) return { no: k.no || '', title: k.title, rest: mm[1].trim() };
+    }
+    return null;
+  }
+  /* "Q 1 Correct: C" (letter on the same line or the next), with optional "Rationale: ..." text kept as the explanation. */
+  function labelledEntries(text) {
+    const map = new Map(), exp = new Map(), conflicts = new Set();
+    const re = /(?:^|\n)[ \t]*Q(?:uestion)?[ \t]*\.?[ \t]*(\d{1,4})[ \t]*[:.)\-–]?\s*(?:Correct(?:[ \t]+(?:Answer|Option))?|Answer|Ans)[ \t]*[:\-–=]?\s*\(?([A-Ea-e])\)?(?![A-Za-z0-9])([\s\S]*?)(?=\n[ \t]*Q(?:uestion)?[ \t]*\.?[ \t]*\d{1,4}[ \t]*[:.)\-–]?\s*(?:Correct|Answer|Ans)\b|$)/gi;
+    let m;
+    while ((m = re.exec(text))) {
+      const n = +m[1], k = LET.indexOf(m[2].toUpperCase());
+      if (map.has(n)) { if (map.get(n) !== k) conflicts.add(n); continue; }
+      map.set(n, k);
+      const r = m[3].replace(/\s+/g, ' ').replace(/^\s*(?:[—–\-:.]\s*)?(?:rationale|explanation|reason)?\s*[:\-–]?\s*/i, '').trim();
+      if (r) exp.set(n, r);
+    }
+    return { map, exp, conflicts };
+  }
+  function parseKey(text, known) {
+    text = String(text || '').replace(/\r/g, '\n');
+    if (window.mcStripFooters) text = window.mcStripFooters(text);
+    const lab = labelledEntries(text);
+    if (lab.map.size >= 2) return { map: lab.map, seq: [], conflicts: lab.conflicts, exp: lab.exp, sections: [], n: lab.map.size, labelled: true };
+    const chunks = [{ head: null, lines: [] }];
+    text.split('\n').forEach((ln) => { const h = keyHeading(ln, known); if (h) chunks.push({ head: h, lines: h.rest ? [h.rest] : [] }); else chunks[chunks.length - 1].lines.push(ln); });
+    const g = keyEntries(chunks[0].lines.join('\n'));
+    const sections = chunks.slice(1).filter((c) => !c.head.written).map((c) => { const e = keyEntries(c.lines.join('\n')); return { no: c.head.no, title: c.head.title, map: e.map, seq: e.seq, conflicts: e.conflicts, n: e.map.size || e.seq.length }; }).filter((x) => x.n > 0);
+    const n0 = g.map.size || g.seq.length;
+    return { map: g.map, seq: g.seq, conflicts: g.conflicts, sections, n: n0 + sections.reduce((a, x) => a + x.n, 0) };
   }
   window.mcParseKey = parseKey;
   window.__fileToText = (f) => fileToText(f);
@@ -7882,31 +7881,48 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
     q$('#fxSrc').innerHTML = '<option value="*">All files</option>' + srcs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
     q$('#fxOrigWrap').style.display = miss.length && numbered < miss.length ? 'block' : 'none';
   }
+  function fxSecList(items) { const by = {}, o = []; items.forEach((x) => { if (!x.section) return; const k = (x.secNo || '') + '|' + x.section; if (!by[k]) { by[k] = { no: x.secNo || '', title: x.section, key: k, count: 0 }; o.push(by[k]); } by[k].count++; }); return o; }
   function fxCompute() {
-    const t = fxTargets(), useKey = parseKey(q$('#fxKey').value); if (!useKey || !useKey.n) return { err: 'Paste or load an answer key first.' };
-    const get = (n, idx) => (useKey.map.size ? (n != null ? useKey.map.get(n) : undefined) : useKey.seq[idx]);
-    const hits = []; let orig = null;
-    if (FX.orig) { orig = new Map(); FX.orig.filter((b) => b.type === 'mcq').forEach((b, i) => { orig.set(norm(b.q).slice(0, 90), { n: b.n, i }); }); }
+    const t = fxTargets(); let orig = null;
+    if (FX.orig) { orig = new Map(); FX.orig.filter((b) => b.type === 'mcq').forEach((b, i) => { const ok = norm(b.q).slice(0, 90); if (!orig.has(ok)) orig.set(ok, []); orig.get(ok).push({ n: b.n, i, section: b.section || '', secNo: b.secNo || '' }); }); }
+    const items = [];
     t.forEach((q, idx) => {
-      let n = q.n, i = q.ord != null ? q.ord : idx;
-      if (orig) { const o = orig.get(norm(q.q).slice(0, 90)); if (o) { n = o.n; i = o.i; } else return; }
-      else if (q.n == null && useKey.map.size) return;
-      const k = get(n, i); if (k !== undefined && k >= 0 && k < q.o.length) hits.push({ q, k, n });
+      let n = q.n, i = q.ord != null ? q.ord : idx, section = q.srcSection || '', secNo = q.srcSecNo || '', hold = null, pos;
+      if (orig) {
+        const L = orig.get(norm(q.q).slice(0, 90)) || [];
+        if (!L.length) hold = { kind: 'unmatched', why: 'not found in the original file you chose' };
+        else { const f = L[0]; if (!L.every((z) => z.n === f.n && z.secNo === f.secNo && z.section === f.section)) hold = { kind: 'ambiguous', why: 'the same wording appears ' + L.length + ' times in the original file under different numbers or sections' }; else { n = f.n; i = f.i; pos = f.i + 1; section = f.section || section; secNo = f.secNo || secNo; } }
+      }
+      items.push({ type: 'mcq', n, o: q.o, a: q.a, section, secNo, _q: q, ord: i, hold, pos });
     });
-    return { hits, total: t.length };
+    const secs = fxSecList(items), known = secs.map((z) => ({ no: z.no, title: z.title }));
+    const useKey = parseKey(q$('#fxKey').value, known); if (!useKey || !useKey.n) return { err: 'Paste or load an answer key first.' };
+    const sel = q$('#fxKeySec')?.value, pick = secs.filter((z) => z.key === sel)[0];
+    const rep = window.mcImport.matchKey(items, useKey, { override: !q$('#fxOnly')?.checked, flatSection: pick ? { no: pick.no, title: pick.title } : null, seqTotal: FX.orig ? FX.orig.filter((b) => b.type === 'mcq').length : null });
+    const hits = rep.rows.filter((r) => r.status === 'ok' && r.change).map((r) => ({ q: r.item._q, k: r.k, n: r.n, section: r.section }));
+    const allB = AppState.questions.filter((q) => q.bankId === q$('#fxBank')?.value && !q.type && q.o.length > 1).map((q) => ({ section: q.srcSection || '', secNo: q.srcSecNo || '' }));
+    return { hits, total: t.length, rep, secs, allSecs: fxSecList(allB) };
   }
   function fxPreview() {
     const r = fxCompute(), out = q$('#fxOut');
     if (r.err) { out.className = 'p53-msg err'; out.textContent = r.err; return null; }
+    const R = r.rep, c = R.counts, wrap = q$('#fxKeySecWrap'), sel = q$('#fxKeySec');
+    if (wrap && sel) { if (R.flat && R.multi) { const cur = sel.value; sel.innerHTML = '<option value="">choose a section…</option>' + r.secs.map((z) => `<option value="${esc(z.key)}" ${z.key === cur ? 'selected' : ''}>${esc((z.no ? z.no + '. ' : '') + z.title)} (${z.count})</option>`).join(''); wrap.style.display = 'block'; } else wrap.style.display = 'none'; }
+    const flagged = R.rows.filter((x) => ['unmatched', 'invalid', 'ambiguous', 'kept'].includes(x.status));
+    const unusedK = R.unusedSections.filter((u) => !r.allSecs.some((z) => norm(z.title) === norm(u)));
     out.className = 'p53-msg';
-    out.innerHTML = `<b>${r.hits.length}</b> of ${r.total} questions can be matched.` + (r.hits.length < r.total ? ` ${r.total - r.hits.length} cannot (no number or no answer for them).` : '') + r.hits.slice(0, 4).map((h) => `<div class="text-sm" style="margin-top:6px">${h.n != null ? '#' + h.n + ' ' : ''}${esc(h.q.q.slice(0, 70))}${h.q.q.length > 70 ? '…' : ''} → <b>${LET[h.k]}. ${esc(h.q.o[h.k].slice(0, 40))}</b></div>`).join('');
+    out.innerHTML = `<b>${r.hits.length}</b> of ${r.total} questions will get or change an answer from the key.` + (c.ok - r.hits.length > 0 ? ` ${c.ok - r.hits.length} already match the key.` : '') + (c.kept ? ` ${c.kept} keep their existing answer.` : '') + (c.unmatched + c.invalid + c.ambiguous ? ` <b>${c.unmatched + c.invalid + c.ambiguous}</b> flagged and not applied (${c.unmatched} unmatched, ${c.invalid} invalid, ${c.ambiguous} ambiguous).` : '')
+      + (unusedK.length ? `<div>Key sections matching no question section: ${esc(unusedK.join(', '))}</div>` : '')
+      + r.hits.slice(0, 4).map((h) => `<div class="text-sm">${esc(h.section ? h.section + ' ' : '')}#${h.n} → ${LET[h.k]}: ${esc(String(h.q.q).slice(0, 60))}</div>`).join('')
+      + (flagged.length ? `<details class="text-sm"><summary style="cursor:pointer">Flagged (not applied)</summary><ul style="padding-left:18px;margin:4px 0">${flagged.slice(0, 40).map((x) => `<li>${esc((x.item.section ? x.item.section + ' ' : '') + '#' + (x.n != null ? x.n : '?'))}: ${x.status}, ${esc(x.why)}</li>`).join('')}${flagged.length > 40 ? `<li>…and ${flagged.length - 40} more</li>` : ''}</ul></details>` : '');
     return r;
   }
   async function fxApply() {
     const r = fxPreview(); if (!r || !r.hits.length) return;
-    r.hits.forEach((h) => { h.q.a = h.k; if (h.n != null) h.q.n = h.n; });
+    r.hits.forEach((h) => { h.q.a = h.k; if (h.q.n == null && h.n != null) h.q.n = h.n; h.q.srcKey = { section: h.section, n: h.n, letter: LET[h.k] }; });
     await dbPutMany('questions', r.hits.map((h) => h.q)); await reloadAllFromDB(); try { renderBank(); } catch (e) {}
-    fxInfo(); q$('#fxOut').className = 'p53-msg'; q$('#fxOut').innerHTML = `Applied ${r.hits.length} answer${r.hits.length > 1 ? 's' : ''}.`; toast(`Applied ${r.hits.length} answers.`);
+    const c = r.rep.counts, fl = c.unmatched + c.invalid + c.ambiguous;
+    fxInfo(); q$('#fxOut').className = 'p53-msg'; q$('#fxOut').innerHTML = `Applied ${r.hits.length} answer${r.hits.length > 1 ? 's' : ''}.` + (fl ? ` ${fl} flagged and left unchanged.` : ''); toast(`Applied ${r.hits.length} answers.`);
   }
   async function fxAI() {
     const t = fxTargets().filter((q) => q.a < 0), out = q$('#fxOut');
@@ -7924,6 +7940,7 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
       <div class="flex-row" style="margin:6px 0"><button class="btn btn-sm" onclick="p54.fxKeyFile()">Load key file…</button><label class="text-sm"><input type="checkbox" id="fxOnly" checked> Only questions without an answer</label></div>
       <div id="fxOrigWrap" style="display:none" class="p53-msg">These questions were imported before numbers were saved, so I need the original questions file to line the key up with them.
         <div class="flex-row" style="margin-top:6px"><button class="btn btn-sm" onclick="p54.fxOrigFile()">Choose original file…</button><span id="fxOrigName" class="text-sm text-muted"></span></div></div>
+      <div id="fxKeySecWrap" style="display:none" class="p53-msg">This key has no section headings, so it belongs to: <select id="fxKeySec"></select></div>
       <div id="fxOut" class="p53-msg">Load a key and tap Preview, or let the AI answer them.</div>
       <div class="flex-row" style="flex-wrap:wrap"><button class="btn" onclick="p54.fxPreview()">Preview</button><button class="btn btn-primary" onclick="p54.fxApply()">Apply key</button><button class="btn" onclick="p54.fxAI()">Generate with AI</button><button class="btn" onclick="closeModal()">Close</button></div>`);
     FX.orig = null; fxInfo();
@@ -8365,7 +8382,6 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
         'Open <b>Question Bank Manager</b> (Library group, or <b>Banks</b> on a phone). It has six tabs along the top.',
         '<b>Overview</b>: totals, how many questions are organised, need review or have no course/topic, quick buttons and your five newest questions.',
         '<b>Question Explorer</b>: search and filter the whole collection. Tick the box on a question to select it for the Bulk Management tab.',
-        '<b>Smart Organisation</b>: tap <b>Open Smart Arranger</b> to sort questions into your courses and topics. Choose <b>Fast</b> (keywords on your device only), <b>Fast + AI</b> (Gemini handles the unclear ones; needs internet and a key) or <b>AI for all</b>. Changes are saved straight away and a summary shows how many were arranged and how many still need you. It looks at every question, including ones already sorted, so back up first (section 10) if your bank is already organised.',
         '<b>Quality Control</b>: tap the scan button to list questions with no answer or marking points, questions with no real course/topic, and possible exact duplicates, each with a Review button.',
         '<b>Bulk Management</b>: first select questions in Question Explorer, then move them to another bank, set their course, topic or source, export them, or delete them (you are asked to confirm a delete).',
         '<b>Backup &amp; Export</b>: download the whole question bank as a JSON file, or import one. Importing adds questions and never wipes what you have.']) +
@@ -8384,7 +8400,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
         'When you open MedCBT again you are asked to <b>Resume exam</b> or <b>Discard</b>. If you dismiss the pop-up, the same choice stays at the top of the CBT Practice screen until you decide.',
         '<b>The clock does not pause.</b> Time keeps running while the app is closed, exactly like a real exam. If the time ran out, you can <b>Submit &amp; see score</b> to grade the answers you had saved.',
         'Closing or reloading during an exam shows a "Leave this page?" warning on computers. Most phones skip that warning, but the exam is still saved.',
-        'This protects CBT Practice exams. Viva, Essay, SAQ and Clinical Case sessions are not saved this way.']) +
+        'This protects CBT Practice exams. Viva, Essay and Clinical Case sessions are not saved this way.']) +
       d('', '31 · Updating the app', [
         'MedCBT checks for a new version every time you open it, and about every 30 minutes while it stays open. When one is ready, a <b>New version ready</b> button appears at the bottom.',
         'Tap <b>Update now</b> to switch to the new version. The app reloads only after the new version has really taken over. If it cannot, you get an error with Retry. Tap <b>Later</b> to keep working. It never appears during a CBT exam, Viva, Histology Spotter or Clinical Case session, and it is hidden until you leave it.',
@@ -8455,15 +8471,15 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
   const escH = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const normQ = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const W = { type:null, questions:[], index:0, answers:{}, paper:{}, mode:'typed', started:0, seconds:0, timer:null, submitted:false, marks:{}, busy:false, files:[], generated:[] };
-  const TYPES = { essay:'Essay', saq:'SAQ' };
+  const TYPES = { essay:'Essay' };
   /* A shared classifier keeps the bank's three question families explicit. MCQ remains
      represented by the app's legacy no-type format so existing CBT logic stays compatible. */
-  const questionKind = (q) => q?.type==='essay' ? 'essay' : q?.type==='saq' ? 'saq' : (Array.isArray(q?.o)&&q.o.length>=2&&Number.isInteger(Number(q?.a))&&Number(q.a)>=0) ? 'mcq' : 'unclassified';
+  const questionKind = (q) => (q?.type==='essay'||q?.type==='saq') ? 'essay' : (Array.isArray(q?.o)&&q.o.length>=2&&Number.isInteger(Number(q?.a))&&Number(q.a)>=0) ? 'mcq' : 'unclassified';
   const icon = (path) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
 
   /* Add two new written-exam views. The original menu and other views remain intact. */
   const main = document.querySelector('main.content');
-  if (main && !$('#v-essay')) main.insertAdjacentHTML('beforeend', '<section id="v-essay" class="view"><div id="we-essay"></div></section><section id="v-saq" class="view"><div id="we-saq"></div></section>');
+  if (main && !$('#v-essay')) main.insertAdjacentHTML('beforeend', '<section id="v-essay" class="view"><div id="we-essay"></div></section>');
   const side = $('#sideNav');
   if (side) {
     const examBtn = side.querySelector('[data-view="exam"]');
@@ -8476,20 +8492,21 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
     };
     addNav('viva','Viva Voce','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 15h8"/>');
     addNav('essay','Essay Exam','<path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h5"/>');
-    addNav('saq','SAQ Exam','<path d="M4 4h16v16H4zM8 8h8M8 12h5M8 16h8"/>');
+    
   }
   /* Keep the in-page practice switcher consistent with the four separate Practice destinations. */
   function refreshSwitchers(){
     document.querySelectorAll('.pr-switch').forEach(d=>{
-      const active = ['exam','viva','essay','saq','cases'].includes(activeView) ? activeView : (d.dataset.active || 'exam');
-      d.innerHTML = [['exam','CBT Practice'],['viva','Viva Voce'],['essay','Essay Exam'],['saq','SAQ Exam'],['cases','Clinical Cases']].map(([id,label])=>`<button data-go="${id}" class="${active===id?'on':''}" onclick="go('${id}')">${label}</button>`).join('');
+      const active = ['exam','viva','essay','cases'].includes(activeView) ? activeView : (d.dataset.active || 'exam');
+      d.innerHTML = [['exam','CBT Practice'],['viva','Viva Voce'],['essay','Essay Exam'],['cases','Clinical Cases']].map(([id,label])=>`<button data-go="${id}" class="${active===id?'on':''}" onclick="go('${id}')">${label}</button>`).join('');
     });
   }
   const oldGo = window.go;
   window.go = function(v){
+    if (v==='saq') { v='essay'; arguments[0]='essay'; }
     oldGo.apply(this, arguments);
     document.querySelectorAll('#sideNav .nav-btn, #mobNav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
-    if (v==='essay' || v==='saq') renderSetup(v);
+    if (v==='essay') renderSetup(v);
     if (v==='viva' || v==='exam') refreshSwitchers();
     if (v==='guide') { setTimeout(addWrittenGuide, 30); setTimeout(addWrittenGuide, 250); }
     refreshSwitchers();
@@ -8499,7 +8516,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
   if (oldMore) window.openMore = function(){
     oldMore.apply(this,arguments);
     const box=$('#modalBox'); if(!box || box.querySelector('#weMobilePractice') || /go\('essay'\)/.test(box.innerHTML)) return;
-    const wrap=document.createElement('div'); wrap.id='weMobilePractice'; wrap.innerHTML='<div class="text-sm text-muted" style="font-weight:800;margin:8px 0">PRACTICE</div>'+[['exam','CBT Practice'],['viva','Viva Voce'],['essay','Essay Exam'],['saq','SAQ Exam'],['cases','Clinical Cases']].map(([id,t])=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:7px" onclick="closeModal();go('${id}')">${t}</button>`).join('');
+    const wrap=document.createElement('div'); wrap.id='weMobilePractice'; wrap.innerHTML='<div class="text-sm text-muted" style="font-weight:800;margin:8px 0">PRACTICE</div>'+[['exam','CBT Practice'],['viva','Viva Voce'],['essay','Essay Exam'],['cases','Clinical Cases']].map(([id,t])=>`<button class="btn" style="width:100%;justify-content:flex-start;margin-bottom:7px" onclick="closeModal();go('${id}')">${t}</button>`).join('');
     const end=box.querySelector('.flex-row.mt-3'); if(end) end.parentNode.insertBefore(wrap,end); else box.appendChild(wrap);
   };
 
@@ -8561,7 +8578,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
         <label class="we-choice"><input type="radio" name="weSource" value="both"><span><b>Combined</b><div class="we-muted">Mix saved ${type==='essay'?'essay':'SAQ'} questions with new material-based questions.</div></span></label>
       </div><div class="card" style="margin:12px 0;background:var(--surface-2)"><div class="flex-row" style="justify-content:space-between;align-items:center"><div><b>Study Library material picker</b><div class="we-muted">Select the exact materials AI may use. This is required for AI generation.</div></div><button class="btn btn-xs" onclick="weReloadLibrary()">Refresh</button></div><div id="weLibraryList" class="we-lib-list" style="margin-top:10px">Loading your Study Library…</div></div>
       <div class="we-grid"><div class="we-field"><label>Difficulty</label><select id="weDifficulty" class="input"><option>Mixed</option><option>Basic</option><option>Moderate</option><option>Advanced</option></select></div><div class="we-field"><label>Question order</label><select id="weShuffle" class="input"><option value="yes">Shuffle questions</option><option value="no">Keep bank order</option></select></div></div>
-      <div class="mt-3"><label class="we-choice"><input id="weSaveGenerated" type="checkbox" checked><span><b>Save AI-generated questions to my Question Bank</b><div class="we-muted">Saved questions retain their Essay or SAQ type and stay out of CBT Practice.</div></span></label></div>
+      <div class="mt-3"><label class="we-choice"><input id="weSaveGenerated" type="checkbox" checked><span><b>Save AI-generated questions to my Question Bank</b><div class="we-muted">Saved essay questions stay out of CBT Practice.</div></span></label></div>
       <div class="flex-row" style="justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap"><span id="wePoolInfo" class="we-muted">Choose a source to see available questions.</span><button class="btn btn-primary" onclick="weStart('${type}')">Build examination →</button></div></div>
       <div class="card"><h3 class="card-title">Your written-exam mistake review</h3><div id="weMistakes">Loading saved learning records…</div></div></div>`;
     $('#weCourse').onchange=()=>fillTopics();$('#weBank').onchange=poolInfo;$('#weTopic').onchange=poolInfo;
@@ -8639,16 +8656,15 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
   function renderMistakes(type){const box=$('#weMistakes');if(!box)return;const qs=(AppState.questions||[]).filter(q=>(q.type===type)&&Array.isArray(q.writtenHistory)&&q.writtenHistory.length).sort((a,b)=>(b.writtenLast?.date||0)-(a.writtenLast?.date||0));let ephemeral=[];try{ephemeral=JSON.parse(localStorage.getItem('medcbt_written_mistakes_v1')||'[]').filter(x=>x.type===type);}catch(e){}if(!qs.length&&!ephemeral.length){box.innerHTML='<p class="we-muted">No saved written-exam mistakes yet. Your marked answers and reasons will appear here.</p>';return;}box.innerHTML=ephemeral.slice(0,6).map(x=>`<div class="we-mistake"><b>${escH(x.question)}</b><div class="we-muted">${escH(x.course||'')} · ${escH(x.topic||'')} · ${x.record.score}/${x.record.max} marks · saved locally</div><div>${(x.record.mistake_reasons||[]).map(escH).join(' · ')||'No specific reason recorded.'}</div></div>`).join('')+qs.slice(0,12).map(q=>{const r=q.writtenLast||q.writtenHistory[0];return `<div class="we-mistake"><b>${escH(q.q)}</b><div class="we-muted">${escH(q.course||'')} · ${escH(q.topic||'')} · ${r.score}/${r.max} marks · ${new Date(r.date).toLocaleDateString()}</div><div style="margin-top:6px">${(r.mistake_reasons||[]).map(escH).join(' · ')||'No specific reason recorded.'}</div><div class="we-muted" style="margin-top:5px">Missed: ${(r.missing_points||[]).map(escH).join('; ')||'None recorded'}</div><button class="btn btn-xs" style="margin-top:7px" onclick="weRetry('${escH(q.id)}')">Retry this question</button></div>`;}).join('');}
   window.weRetry=function(id){const q=AppState.questions.find(x=>x.id===id);if(!q)return;W.type=q.type;W.questions=[q];W.answers={};W.paper={};W.marks={};W.index=0;W.mode='typed';W.seconds=0;W.started=Date.now();W.submitted=false;renderAnswerMode(q.type);};
   function addWrittenGuide(){const g=$('#v-guide');if(!g||$('#gdWrittenPractice'))return;const li=a=>'<ul style="padding-left:20px;margin:6px 0">'+a.map(x=>'<li style="margin:5px 0">'+x+'</li>').join('')+'</ul>';g.insertAdjacentHTML('beforeend',`
-    <details class="gd card" id="gdWrittenPractice"><summary>Practice · CBT, Viva, Essay and SAQ</summary><div class="gdb">${li([
-      '<b>CBT Practice</b> is for multiple-choice questions only. Questions saved as essays or SAQs are never included in the CBT question pool.',
+    <details class="gd card" id="gdWrittenPractice"><summary>Practice · CBT, Viva and Essay</summary><div class="gdb">${li([
+      '<b>CBT Practice</b> is for multiple-choice questions only. Questions saved as essays are never included in the CBT question pool.',
       '<b>Viva Voce</b> is a separate oral examination area with its own voice and answering settings.',
       '<b>Essay Exam</b> draws only essay questions from your Question Bank, or generates new essays from Study Library materials you explicitly select.',
-      '<b>SAQ Exam</b> draws only SAQs, or generates short-answer questions from the Study Library files you select. MCQs and essays are excluded.',
       'For paper examinations choose <b>Write on paper</b>. The timer and questions stay on screen. After submission upload photographs of your handwritten answers for AI marking, or tick the marking points and enter your own marks. You do not have to type your answer.',
       'Typed answers can be AI-marked. With your permission through the Save marks action, the app stores the score, missed marking points, mistake reasons and a targeted retry question in your local question bank.'
     ])}</div></details>
     <details class="gd card" id="gdAudioSettings"><summary>Audio &amp; Voice Settings</summary><div class="gdb">${li([
-      'Open <b>Practice → Viva Voce</b> to choose how you answer and how the examiner speaks. Audio controls are separate from CBT, Essay and SAQ settings.',
+      'Open <b>Practice → Viva Voce</b> to choose how you answer and how the examiner speaks. Audio controls are separate from CBT and Essay settings.',
       'Allow microphone access when your browser asks. If speech recognition does not start, check the browser site permission and make sure another app is not using the microphone.',
       'Use the voice and speech controls in the Viva setup to choose spoken question playback and answering mode. Device voices depend on the voices installed on your phone or computer.',
       'If playback is silent, raise device media volume, check the selected voice and tap the speak button again. Some speech-recognition features require an internet connection and browser support.'
@@ -8662,7 +8678,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
     const oldPaste=window.saveWrittenPaste;
     window.saveWrittenPaste=async function(bankId){
       const parsed=typeof window.parseWritten==='function'?window.parseWritten($('#wpText')?.value||''):[];
-      const type=$('#wpType')?.value||'saq';
+      const type=$('#wpType')?.value||'essay';
       const existing=new Set((AppState.questions||[]).filter(q=>q.type===type).map(q=>normQ(q.q)));
       const repeated=parsed.filter(x=>existing.has(normQ(x.q)));
       const batchSeen=new Set();let within=0;parsed.forEach(x=>{const k=normQ(x.q);if(batchSeen.has(k))within++;batchSeen.add(k);});
@@ -8678,7 +8694,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
 
   /* Add type-aware guidance to the existing Help page and make the four Practice destinations distinct. */
   refreshSwitchers();
-  if(activeView==='essay'||activeView==='saq')renderSetup(activeView);
+  if(activeView==='essay')renderSetup(activeView);
   if(activeView==='guide')setTimeout(addWrittenGuide,100);
 })();
 
@@ -8721,7 +8737,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
 
 <style>
 .qbm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.qbm-stat{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:14px}.qbm-stat strong{display:block;font-size:25px;line-height:1.2;font-weight:800}.qbm-stat span{font-size:12px;color:var(--text-muted)}
-.qbm-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}.qbm-tab{white-space:nowrap;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font:inherit;font-size:12.5px;cursor:pointer}.qbm-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}.qbm-panel{display:none}.qbm-panel.active{display:block}.qbm-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.qbm-action{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}.qbm-action>span{font-size:22px;color:var(--primary)}.qbm-action b{font-size:13px}.qbm-action small{font-size:11.5px;color:var(--text-muted);line-height:1.4}.qbm-info{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--text-muted);margin-top:12px}.qbm-backup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qbm-bulk-count{font-size:18px;font-weight:750;padding:12px;border-radius:10px;background:var(--surface-2);margin-top:12px}.qbm-select-label{display:inline-flex;align-items:center;margin-right:4px}.qbm-select{width:16px;height:16px;accent-color:var(--primary)}.qbm-source{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qbm-quality-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.qbm-quality-item{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}.qbm-quality-item strong{display:block;font-size:22px}.qbm-quality-item small{color:var(--text-muted)}.qbm-recent-row{padding:10px 0;border-bottom:1px solid var(--border-subtle)}.qbm-recent-row:last-child{border-bottom:0}
+.qbm-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}.qbm-tab{white-space:nowrap;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font:inherit;font-size:12.5px;cursor:pointer}.qbm-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}.qbm-panel{display:none}.qbm-panel.active{display:block}.qbm-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.qbm-action{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}.qbm-action>span{font-size:22px;color:var(--primary)}.qbm-action b{font-size:13px}.qbm-action small{font-size:11.5px;color:var(--text-muted);line-height:1.4}.qbm-info{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--text-muted);margin-top:12px}.qbm-backup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qbm-bulk-count{font-size:18px;font-weight:750;padding:12px;border-radius:10px;background:var(--surface-2);margin-top:12px}.qbm-select-label{display:inline-flex;align-items:center;margin-right:4px}.qbm-select{width:16px;height:16px;accent-color:var(--primary)}.qbm-source{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qbm-quality-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.qbm-quality-item{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}.qbm-quality-item strong{display:block;font-size:22px}.qbm-quality-item small{color:var(--text-muted)}.qbm-recent-row{padding:10px 0;border-bottom:1px solid var(--border-subtle)}.qbm-recent-row:last-child{border-bottom:0}
 @media(max-width:760px){.qbm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.qbm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qbm-backup-grid,.qbm-quality-list{grid-template-columns:1fr}.qbm-tabs{margin-right:-4px}.qbm-panel .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>
@@ -8798,7 +8814,7 @@ function addNavBtn(){
   var b=document.createElement('button'); b.className='nav-btn'; b.dataset.view='cases';
   b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v6a4 4 0 0 0 8 0V3"/><path d="M10 13v2a5 5 0 0 0 10 0v-1"/><circle cx="20" cy="12" r="2"/></svg> Clinical Cases';
   b.onclick=function(){go('cases');};
-  var anchor=side.querySelector('[data-view="saq"]');
+  var anchor=side.querySelector('[data-view="essay"]');
   if(anchor) anchor.insertAdjacentElement('afterend',b); else side.appendChild(b);
 }
 addNavBtn();
@@ -9508,11 +9524,11 @@ F.stats=function(a,n){
     ['spot', /^Mini browser, Histology/], ['float', /^Floating browser/],
     ['smartrev', /^Smart Revision/], ['spaced', /^Spaced Review/], ['cards', /^Flashcards$/], ['progress', /^Progress, bookmarks|^Progress, Bookmarks/], ['perf', /^Performance/], ['stage', /^Learning Stage/],
     ['add', /^Adding your own/], ['anskey', /^Importing questions with a separate/], ['bankmgr', /^Question Bank Manager/], ['library', /^Study Library/],
-    ['gemini', /^AI with Gemini/], ['keyenc', /^Your API keys are encrypted/], ['keystat', /^API key status/], ['lab', /^AI Question Lab/], ['tutor', /^AI Tutor, Smart Arranger/], ['notes', /^AI Study Notes/],
+    ['gemini', /^AI with Gemini/], ['keyenc', /^Your API keys are encrypted/], ['keystat', /^API key status/], ['lab', /^AI Question Lab/], ['tutor', /^AI Tutor and AI flashcards/], ['notes', /^AI Study Notes/],
     ['appear', /^Settings · Appearance|^Appearance, colour/], ['backup', /^Backup and moving/], ['offline', /^What works offline/], ['trouble', /^If something looks wrong/]
   ];
   var TITLES = {
-    new54: 'Earlier updates', modes: 'CBT, Viva, Essay and SAQ: what each mode covers', audio: 'Viva audio and voice', cases: 'Clinical Cases',
+    new54: 'Earlier updates', modes: 'CBT, Viva and Essay: what each mode covers', audio: 'Viva audio and voice', cases: 'Clinical Cases',
     appear: 'Appearance, colour and text', progress: 'Progress, bookmarks and search', float: 'Floating browser: dock, snap and move'
   };
   var li = function (a) { return '<ul style="padding-left:20px;margin:6px 0">' + a.map(function (x) { return '<li style="margin:5px 0">' + x + '</li>'; }).join('') + '</ul>'; };
@@ -9543,7 +9559,7 @@ F.stats=function(a,n){
   var SUB = {
     nav: '<p>On a phone the bar at the bottom has <b>Home, Practice, Banks, Tutor, Import, More</b> and <b>Settings</b>. Tap <b>More</b> for everything else. On a laptop the menu is on the left, in groups.</p>' + li([
       '<b>Dashboard</b>: totals, mastery by subject, recent exams, Start Smart Revision, Practice Weak Areas and Quick 20-Q Mock.',
-      '<b>Practice</b>: CBT Practice, Viva Voce, Essay Exam, SAQ Exam, Clinical Cases, Histology Spotter, High-Yield Frequency.',
+      '<b>Practice</b>: CBT Practice, Viva Voce, Essay Exam, Clinical Cases, Histology Spotter, High-Yield Frequency.',
       '<b>Revise</b>: Smart Revision, Spaced Review, Flashcards, Bookmarks.',
       '<b>Learn with AI</b>: AI Tutor, AI Study Notes, AI Question Lab, Questions from my notes.',
       '<b>Library</b>: Question Banks (the Question Bank Manager), Courses &amp; Topics, Import questions, Study Library, Global Search.',
@@ -9698,6 +9714,26 @@ var EXP=/^(?:explanation|exp|rationale|note|reason)\s*[:\-–]\s*(.*)$/i;
 var RUB=/^(?:marking\s+(?:points|scheme|guide)|rubric)\s*[:\-–]?\s*(.*)$/i;
 var SEC=/^(?:section|part)\s+(?:[A-Z]|\d+|[IVX]+)\b(.*)$/i;
 var NOISE=/^(?:page\s*\d+(?:\s*of\s*\d+)?|\d+\s*\/\s*\d+|-+\s*\d+\s*-+)$/i;
+/* Recurring page footers such as "Course title  Page 3 of 34". A line is removed only when it ends in a page marker AND the same text (digits ignored) occurs at least twice. */
+var FOOT=/^(.*?)\s*\bpage\s*\d+(?:\s*(?:of|\/)\s*\d+)?\s*$/i,FOOTSKIP=/^(?:\(?[A-Ja-j][.)]|\([A-Ja-j]\)|\d{1,4}[.)]|q(?:uestion)?\s*\.?\s*\d)/i;
+function footKey(l){l=String(l).trim();if(!l||FOOTSKIP.test(l))return null;var m=l.match(FOOT);return m?m[1].toLowerCase().replace(/\d+/g,'#').replace(/\s+/g,' ').trim():null}
+function footCount(lines,cnt){lines.forEach(function(l){var k=footKey(l);if(k!==null)cnt[k]=(cnt[k]||0)+1});return cnt}
+function stripFooterLines(lines,cnt){return lines.filter(function(l){var k=footKey(l);return !(k!==null&&cnt[k]>=2)})}
+function stripFooterText(t){var ls=String(t||'').split('\n');return stripFooterLines(ls,footCount(ls,Object.create(null))).join('\n')}
+function stripFootersPages(pages){var cnt=Object.create(null);pages.forEach(function(p){footCount(String(p).split('\n'),cnt)});return pages.map(function(p){return stripFooterLines(String(p).split('\n'),cnt).join('\n')})}
+var MERGEQ=/^(?:question|ques|q)\s*\.?\s*\d{1,4}\s*[:.)\-–]/i;
+var ENT=/^q(?:uestion)?\s*\.?\s*\d{1,4}\s*[:.)\-–]?\s*(?:correct(?:\s+(?:answer|option))?|answer|ans)\b/i,ENTQ=/^q(?:uestion)?\s*\.?\s*\d{1,4}\s*$/i,ENTW=/^(?:correct(?:\s+(?:answer|option))?|answer|ans)\s*[:\-–=]/i;
+/* An answer key printed after the questions as "Q 1 Correct: C" (letter on the same line or the next) with an optional "Rationale:". */
+function cutLabelled(lines){
+  var none={lines:lines,key:null};if(!window.mcParseKey)return none;var at=-1;
+  for(var i=1;i<lines.length;i++){var l=lines[i];
+    if(ENT.test(l)){at=i;break}
+    if(ENTQ.test(l)){var j=i+1;while(j<lines.length&&!lines[j])j++;if(j<lines.length&&ENTW.test(lines[j])){at=i;break}}}
+  if(at<0)return none;
+  var k=window.mcParseKey(lines.slice(at).join('\n'));if(!k||!k.labelled||k.n<2)return none;
+  var cut=at;for(var b=at-1;b>=Math.max(1,at-8);b--){if(/answer\s*key|answers?\s*(?:and|&)\s*explanations?|solutions/i.test(lines[b])){cut=b;break}}
+  return {lines:lines.slice(0,cut),key:k};
+}
 
 function splitInline(line){
   line=line.replace(/\s+(?=(?:correct\s+)?(?:answer|ans)\s*[:\-=]\s*\(?[A-Ja-j]\b)/ig,'\n');
@@ -9717,10 +9753,67 @@ function cutKey(lines){
     return {lines:lines.slice(0,i),key:k}}
   return {lines:lines,key:null};
 }
-function parse(text){
-  var raw=String(text||'').replace(/\r\n?/g,'\n').replace(/[ \t]/g,' ');
-  var lines=[];raw.split('\n').forEach(function(l){l=l.trim();if(NOISE.test(l))return;if(!l){lines.push('');return}splitInline(l).split('\n').forEach(function(x){lines.push(x.trim())})});
-  var ck=cutKey(lines);lines=ck.lines;
+/* A closing "answer key / explanations" section: an answer grid and/or "Q1. … Answer: B …" blocks.
+   It is only treated as one when everything in it points back to questions already read, so no question is ever dropped. */
+var DIVIDER=/^(?:[—–]+|[=~_-]{3,})\s*[^—–=~_].{0,80}?\s*(?:[—–]+|[=~_-]{3,})$/;
+var APPHEAD=/^(?:answer\s*key|answers?\s*(?:and|&)\s*explanations?|answers|answer\s+sheet|marking\s+key|explanations|solutions)\s*:?$/i;
+var GRIDQ=/^(?:q?\d{1,4})(?:\s+q?\d{1,4})+$/i,GRIDA=/^[A-J](?:\s+[A-J])+$/;
+var KANS=/^(?:(?:the\s+)?(?:correct\s+)?(?:answer|ans)\s*[:\-–=]\s*)\(?([A-J])\)?(?![A-Za-z])\s*(.*)$/i;
+function readAppendix(tail){
+  var grid=new Map(),blocks=[],cur=null,nums=null,other=false;
+  tail.forEach(function(l){
+    if(!l||APPHEAD.test(l))return;var m;
+    if(GRIDQ.test(l)){nums=l.split(/\s+/).map(function(x){return +x.replace(/\D/g,'')});cur=null;return}
+    if(nums&&GRIDA.test(l)){var ls=l.split(/\s+/);if(ls.length===nums.length)nums.forEach(function(n,i){grid.set(n,ls[i].toUpperCase().charCodeAt(0)-65)});else other=true;nums=null;return}
+    if((m=l.match(QS))&&!(cur&&cur.a>=0&&+(m[1]||m[2])<=cur.n)){cur={n:+(m[1]||m[2]),stem:m[3]||'',a:-1,rest:''};blocks.push(cur);return}
+    if(cur&&cur.a<0&&(m=l.match(KANS))){cur.a=m[1].toUpperCase().charCodeAt(0)-65;cur.rest=m[2]||'';return}
+    if(cur){if(cur.a<0)cur.stem+=' '+l;else cur.rest+=' '+l;return}
+    if(OPT.test(l))other=true});
+  return {grid:grid,blocks:blocks,other:other};
+}
+function plainKey(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'')}
+function cutAppendix(lines){
+  for(var i=1;i<lines.length;i++){
+    if(!APPHEAD.test(lines[i]))continue;
+    var tail=lines.slice(i+1);
+    if(tail.filter(function(l){var m=l.match(OPT);return m&&(m[2]||m[3]).toUpperCase()==='A'}).length)continue;
+    var k=readAppendix(tail);
+    if(k.other||k.blocks.some(function(b){return b.a<0})||(k.grid.size<2&&k.blocks.length<2))continue;
+    return {lines:lines.slice(0,i),appendix:k}}
+  return {lines:lines,appendix:null};
+}
+/* Fill answers and explanations. Returns null (leave the file to the ordinary reader) if the section does not match the questions. */
+function useAppendix(items,k){
+  var mc=items.filter(function(x){return x.type==='mcq'});if(mc.length<2)return null;
+  var byN={},rep={};mc.forEach(function(x){if(x.n==null)return;if(byN[x.n])rep[x.n]=1;byN[x.n]=x});
+  var found=new Map(),unmatched=0;
+  k.blocks.forEach(function(b){
+    var key=plainKey(b.stem),x=null;
+    if(key){var c=mc.filter(function(q){var p=plainKey(q.q);return (q.n===b.n||rep[b.n])&&(p===key||(Math.min(p.length,key.length)>=25&&(p.indexOf(key)===0||key.indexOf(p)===0)))});if(c.length===1)x=c[0]}
+    else if(!rep[b.n])x=byN[b.n];
+    if(!x||b.a>=x.o.length){unmatched++;return}
+    found.set(x,b)});
+  var gridHits=0;k.grid.forEach(function(a,n){if(byN[n]&&!rep[n]&&a<byN[n].o.length)gridHits++});
+  if(unmatched||(k.grid.size&&gridHits<k.grid.size*0.8)||(!found.size&&gridHits<2))return null;
+  var clash=[],odd=[];
+  mc.forEach(function(x){
+    var b=found.get(x),g=x.n!=null&&!rep[x.n]?k.grid.get(x.n):undefined;
+    if(g!==undefined&&g>=x.o.length)g=undefined;
+    if(b&&g!==undefined&&b.a!==g){clash.push(x.n);return}
+    var a=b?b.a:g;if(a===undefined)return;
+    if(x.a>=0&&x.a!==a){clash.push(x.n);x.a=-1;return}
+    x.a=a;x.ai=false;
+    if(b&&!x.e){var r=b.rest.replace(/^\s*[—–\-:.]\s*/,'').trim(),bar=r.indexOf('|');
+      if(bar>=0)r=r.slice(bar+1);else if(r.toLowerCase().indexOf(x.o[a].toLowerCase())===0)r=r.slice(x.o[a].length).replace(/^\s*[—–\-:.]\s*/,'');
+      x.e=r.replace(/\s+/g,' ').trim()}});
+  var w=[];if(clash.length)w.push('The file gives two different answers for question(s) '+clash.join(', ')+'. They were left blank: check them yourself.');
+  return {warnings:w};
+}
+function parse(text,noAppendix){
+  var raw=stripFooterText(String(text||'').replace(/\r\n?/g,'\n').replace(/[ \t]/g,' '));
+  var lines=[];raw.split('\n').forEach(function(l){l=l.trim();if(NOISE.test(l)||DIVIDER.test(l))return;if(!l){lines.push('');return}splitInline(l).split('\n').forEach(function(x){lines.push(x.trim())})});
+  var ap=noAppendix?{lines:lines,appendix:null}:cutAppendix(lines);
+  var ck=ap.appendix?{lines:ap.lines,key:null}:cutKey(lines);lines=ck.lines;var lk=(!ap.appendix&&!ck.key)?cutLabelled(lines):{lines:lines,key:null};lines=lk.lines;
   var numbered=lines.some(function(l){return QS.test(l)});
   var items=[],rejected=[],cur=null,state='',pending=[],blank=false,section='';
   var add=function(a,b){return a?a+' '+b:b};
@@ -9729,7 +9822,7 @@ function parse(text){
     if(!cur)return;var c=cur;cur=null;state='';var q=c.stem.join(' ').replace(/\s+/g,' ').trim(),o=c.o.map(function(x){return x.trim()});
     if(!q){if(o.length)rejected.push(o.join(' / '));return}
     if(o.length>=2){var a=c.a;if(a<0&&c.ansText){var at=c.ansText.toLowerCase();a=o.findIndex(function(x){return x.toLowerCase()===at})}
-      items.push(item({n:c.n,q:q,o:o,a:a<o.length?a:-1,e:c.e}));return}
+      items.push(item({n:c.n,q:q,o:o,a:a<o.length?a:-1,e:c.e,mergedQ:c.mergedQ}));return}
     var model=c.model.join('\n').trim()||(c.ansText||'').trim();
     if(o.length===0&&(/\?|_{3,}/.test(q)||VERB.test(q)||/[:…]$/.test(q)||/true\s+or\s+false/i.test(q)||model||c.rubric.length||c.section)){
       var essay=c.section==='essay'||/^(discuss|write (an? )?essay|critically)/i.test(q);
@@ -9762,6 +9855,7 @@ function parse(text){
       if(pending.length||(cur.o.length>=2&&looksNew&&state!=='exp')||(state==='exp'&&wasBlank)){pending.push(line);return}
     }
     if(!cur)return;
+    if(MERGEQ.test(line))cur.mergedQ=true;
     if(state==='stem')cur.stem.push(line);
     else if(state==='opt')cur.o[cur.o.length-1]=add(cur.o[cur.o.length-1],line);
     else if(state==='exp')cur.e=add(cur.e,line);
@@ -9773,12 +9867,64 @@ function parse(text){
       if((m=l.match(ANS))&&c){c.model=m[1];return}
       if(/\?$/.test(l)||(VERB.test(l)&&/^(describe|explain|discuss|list|outline|define|state|enumerate|compare|differentiate|classify)\b/i.test(l))){c=item({type:/^discuss/i.test(l)?'essay':'saq',q:l});items.push(c)}
       else if(c&&c.model)c.model+='\n'+l});}
-  if(ck.key)applyKey(items,ck.key,false);
-  return {items:items,warnings:check(items,rejected,lines,ck.key)};
+  if(ck.key)applyKey(items,ck.key,false);else if(lk.key)applyKey(items,lk.key,false);
+  var more=[];
+  if(ap.appendix){var used=useAppendix(items,ap.appendix);if(!used)return parse(text,true);more=used.warnings}
+  return {items:items,warnings:check(items,rejected,lines,ck.key||lk.key).concat(more)};
 }
-function applyKey(items,key,override){
-  var m=0,seq=0;items.forEach(function(x){if(x.type!=='mcq')return;var i=seq++;var k=key.map.size?(x.n!=null?key.map.get(x.n):key.map.get(i+1)):key.seq[i];
-    if(k!==undefined&&k>=0&&k<x.o.length&&(x.a<0||override)){x.a=k;x.ai=false;m++}});return m}
+var KL='ABCDEFGHIJ';
+function nz(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+/* Section identity. Conservative: titles must be identical after tidying (case, punctuation, bracketed notes like "(60 MCQs)", filler words). No partial-title matching. */
+function secTitle(t){return nz(String(t||'').replace(/\([^)]*\)/g,' ')).split(' ').filter(function(w){return w&&!/^(section|part|unit|mcqs?|questions?|paper)$/.test(w)}).join(' ')}
+function sameSec(ks,x){var xn=String(x.secNo||'').toUpperCase(),xt=secTitle(x.section),kn=String(ks.no||'').toUpperCase(),kt=secTitle(ks.title);
+  if(kn&&xn){if(kn!==xn)return false;return (kt&&xt)?kt===xt:true}
+  return !!(kt&&xt&&kt===xt)}
+/* Match a key to questions by SECTION and question number. Anything that cannot be matched with certainty is reported and never applied. */
+function matchKey(items,key,opts){
+  opts=opts||{};var rows=[],counts={ok:0,kept:0,unmatched:0,invalid:0,ambiguous:0,skipped:0},mc=items.filter(function(x){return x.type==='mcq'}),groups={},order=[];
+  mc.forEach(function(x){if(x.hold){out(x,x.hold.kind,x.hold.why);return}var g=(x.secNo||'')+'|'+(x.section||'');if(!groups[g]){groups[g]=[];order.push(g)}groups[g].push(x)});
+  var multi=order.filter(function(g){return g!=='|'}).length>1,keySecs=key.sections||[],hasSec=keySecs.length>0,flat=opts.flatSection||null,usedSec={},extra=0;
+  function out(x,status,why,k,part,n){counts[status]++;var r={item:x,status:status,why:why||'',letter:(k!=null&&k>=0)?KL.charAt(k):'',section:part?(part.title||(part.no?'Section '+part.no:'')):(x.section||''),n:n,k:k,change:false,exp:(part&&part.exp&&n!=null)?(part.exp.get(n)||''):''};rows.push(r);return r}
+  order.forEach(function(g){
+    var grp=groups[g],sample=grp[0],hasItemSec=g!=='|',part=null;
+    if(hasSec){
+      if(!hasItemSec){grp.forEach(function(x){out(x,'ambiguous','the key has section headings but this question has no section')});return}
+      var c=keySecs.filter(function(ks){return sameSec(ks,sample)});
+      if(c.length>1){grp.forEach(function(x){out(x,'ambiguous','the key lists this section more than once')});return}
+      if(!c.length){grp.forEach(function(x){out(x,'unmatched','the key has no section for \u201c'+sample.section+'\u201d')});return}
+      part=c[0];usedSec[keySecs.indexOf(part)]=1}
+    else if(flat){
+      if(!sameSec({no:flat.no,title:flat.title},sample)){grp.forEach(function(x){out(x,'skipped','key assigned to another section')});return}
+      part={no:flat.no,title:flat.title,map:key.map,seq:key.seq,conflicts:key.conflicts,exp:key.exp}}
+    else if(hasItemSec&&multi){grp.forEach(function(x){out(x,'ambiguous','the key has no section headings and these questions come from several sections')});return}
+    else part={no:'',title:'',map:key.map,seq:key.seq,conflicts:key.conflicts,exp:key.exp};
+    var seen={},dupN={};grp.forEach(function(x){if(x.n!=null){if(seen[x.n])dupN[x.n]=1;seen[x.n]=1}});
+    var anyN=grp.some(function(x){return x.n!=null}),useSeq=!part.map.size&&part.seq&&part.seq.length;
+    var posOK=!!(useSeq&&!hasSec&&!flat&&!multi&&opts.seqTotal&&part.seq.length===opts.seqTotal&&grp.every(function(x){return x.pos!=null&&x.pos<=part.seq.length})&&new Set(grp.map(function(x){return x.pos})).size===grp.length);
+    if(useSeq&&!posOK&&part.seq.length!==grp.length){grp.forEach(function(x){out(x,'ambiguous','the key is a run of '+part.seq.length+' letters but there are '+grp.length+' questions')});return}
+    if(!useSeq)part.map.forEach(function(v,n){if(!seen[n])extra++});
+    grp.forEach(function(x,i){
+      var n=x.n!=null?x.n:(anyN?null:i+1),k;
+      if(useSeq){var pi=posOK?grp[i].pos-1:i;k=part.seq[pi];n=pi+1}
+      else{
+        if(n==null)return out(x,'unmatched','this question has no number');
+        if(x.n!=null&&dupN[n])return out(x,'ambiguous','question number '+n+' appears more than once in this section',null,part,n);
+        if(part.conflicts&&part.conflicts.has(n))return out(x,'ambiguous','the key gives different answers for question '+n,null,part,n);
+        k=part.map.get(n);if(k===undefined)return out(x,'unmatched','the key has no answer for question '+n,null,part,n)}
+      if(k<0||k===undefined)return out(x,'unmatched','the key answer is not a letter A-E',null,part,n);
+      if(k>=x.o.length)return out(x,'invalid','the key says '+KL.charAt(k)+' but this question has only '+x.o.length+' options',k,part,n);
+      if(x.a>=0&&x.a!==k&&!opts.override)return out(x,'kept','already has answer '+KL.charAt(x.a)+' (key says '+KL.charAt(k)+'); left unchanged',k,part,n);
+      var r=out(x,'ok','',k,part,n);r.change=x.a!==k});
+  });
+  var unused=hasSec?keySecs.filter(function(ks,i){return !usedSec[i]}).map(function(ks){return ks.title||('Section '+ks.no)}):[];
+  return {rows:rows,counts:counts,applied:counts.ok,flat:!hasSec,multi:multi,keySections:keySecs.map(function(ks){return {no:ks.no,title:ks.title,n:ks.n}}),unusedSections:unused,entries:key.n,extraEntries:extra}}
+function applyKey(items,key,override,opts){
+  var rep=matchKey(items,key,{override:override,flatSection:opts&&opts.flatSection});
+  rep.rows.forEach(function(r){var x=r.item;
+    if(r.status==='skipped')return;
+    if(r.status==='ok'){if(r.change){x.a=r.k;x.ai=false}if(r.exp&&!x.e)x.e=r.exp;x.keyInfo={status:'applied',letter:r.letter,section:r.section,n:r.n}}
+    else x.keyInfo={status:r.status,why:r.why,letter:r.letter,section:r.section,n:r.n}});
+  applyKey.last=rep;return rep.applied}
 function check(items,rejected,lines,key){
   var w=[];
   if(rejected.length)w.push(rejected.length+' block(s) did not look like a complete question and were left out. First one: “'+rejected[0].slice(0,110)+'”');
@@ -9900,7 +10046,7 @@ async function readPDF(f,say){
     pages.push(t)}
   var w=[];if(failed.length)w.push('Could not scan page(s) '+failed.join(', ')+'. Scanning needs internet. Try “Read with Gemini”.');
   if(ocr)w.push(ocr+' page(s) were scanned with OCR. Check the spelling and option letters.');
-  return {text:pages.join('\n'),warnings:w};
+  pages=stripFootersPages(pages);return {text:pages.join('\n'),pages:pages,warnings:w};
 }
 /* Word keeps automatic numbers and letters outside the text, so rebuild them. */
 async function readDOCX(f){
@@ -9951,10 +10097,148 @@ async function read(f,say){
 async function questions(f,say){
   var r=await read(f,say);
   if(r.items)return {items:r.items,warnings:r.warnings||[],text:r.text||''};
-  var p=parse(r.text);return {items:p.items,warnings:(r.warnings||[]).concat(p.warnings),text:r.text};
+  if(r.pages&&r.pages.length){var sp=parseSections(r.pages);
+    if(sp.items.length)return {items:sp.items,warnings:(r.warnings||[]).concat(sp.warnings),text:r.text,sections:sp.rows,secInfo:sp};}
+  var p=parse(r.text);p.items.forEach(stripTag);return {items:p.items,warnings:(r.warnings||[]).concat(p.warnings),text:r.text};
 }
 async function textOf(f){return (await read(f)).text||''}
-window.mcImport={parse:parse,read:read,questions:questions,textOf:textOf,applyKey:applyKey,dupNumbers:dupNumbers,sig:sig,fromData:fromData,resolve:resolve,readHTML:readHTML};
+/* ---------- MedCBT 6.0.5 (test): structure-aware PDF reading ----------
+   Hierarchy: Section > examination sitting > question > subparts/options. Headings are read from the PDF; nothing is guessed from wording. */
+var CHIP=/(?:Mock|Main|Resit|PHT)\s*(?:[A-Z][a-z]{2,3})?\s*['\u2019]\s?\d{2}/g;
+var SECHEAD=/^SECTION\s+(\d{1,2})\s*(?:[|:\u2013\u2014\-]+\s*(.*))?$/;
+var SUBFMT=/^SECTION\s+([IVX]{1,4})\s*[\u2013\u2014\-|:]\s*(.*?)\s*(?:\((?:Questions?\s*)?(\d+)\s*[\u2013\u2014-]\s*(\d+)\))?\s*$/;
+var WRITTENHEAD=/^(?:essays?|short[- ]?notes?|short[- ]answers?|saqs?|theory|written)\b[^?.\d]{0,70}$/i;
+var TOCLINE=/(?:\.\s){6,}/;
+var GUIDEWORDS=/PRIORITY|GUIDE|ANALYSIS|REPEAT|READING|SUMMARY|INDEX|CONTENTS|FREQUENCY/i;
+var SITTING=/^(?:\u25a1\s*)?(?:(?:BIC\s*)?(\d{3})\s*[\u00b7\-\u2013\u2014]\s*)?(?:(2nd Test|1st Test|Main Examination|Main|Resit|Mock|Paper\s+[A-Z])\b)?(?:\s*([A-Z][a-z]{2}))?(?:\s+((?:19|20)\d\d))?(?:\s*\(([^)]*)\))?\s*$/;
+var NOTE=/^(?:Related|Closest)(?:\s+in\s+the\s+compiled\s+PDF)?\s*:/i;
+var TAGEND=/\s*\(\s*((?:Mock|Main|Resit|PHT|1st Test|2nd Test|First Test|Second Test|Test)[^()]{0,30}?(?:19|20)\d{2})\s*\)\s*$/i;
+function isTagLine(s){var t=s.replace(CHIP,'');return t!==s&&!t.replace(/[\s,;|\u00b7\u2022\-\u2013]/g,'')}
+function pnorm(s){return s.replace(/\d+/g,'#').replace(/\s+/g,' ').trim().toLowerCase()}
+function cleanHead(a){var s=a.join(' ').replace(/\s+/g,' ').trim(),m=s.match(/^(.*?)\s*\((\d{1,3})\)\s*$/);return m?{name:m[1].trim(),count:+m[2]}:{name:s,count:null}}
+function parseSitting(s){var m=s.match(SITTING);if(!m)return null;if(!(m[1]||/^\u25a1/.test(s)||m[4]))return null;if(!m[2]&&!(m[3]&&m[4]))return null;
+  return {raw:s.replace(/^\u25a1\s*/,'').trim(),code:m[1]||'',kind:m[2],month:m[3]||'',year:m[4]||'',detail:m[5]||''}}
+function stripTag(x){if(x.type==='mcq'||x.type==='essay'||x.type==='saq'){var m=x.q.match(TAGEND);if(m){x.q=x.q.replace(TAGEND,'').trim();x.examTag=m[1]}}return x}
+function furniture(pl){
+  var n=pl.length,cnt={},out={};if(n<4)return out;
+  pl.forEach(function(L){var seen={};L.slice(0,2).concat(L.slice(-2)).forEach(function(s){
+    if(OPT.test(s)||QS.test(s)||isTagLine(s))return;var k=pnorm(s);if(k.length<6||seen[k])return;seen[k]=1;cnt[k]=(cnt[k]||0)+1})});
+  var need=Math.max(3,Math.ceil(n*0.25));for(var k in cnt)if(cnt[k]>=need)out[k]=1;return out}
+function rowKey(x){return (x.secNo||'')+'|'+(x.section||'')+'\u203a'+(x.sub||'')}
+function secRows(items){var rows=[],by={};items.forEach(function(x){if(!x.section)return;var k=rowKey(x),r=by[k];
+  if(!r){r=by[k]={key:k,secNo:x.secNo||'',section:x.section,sub:x.sub||'',mcq:0,written:0};rows.push(r)}
+  if(x.type==='mcq')r.mcq++;else r.written++});return rows}
+function applyMap(items,map){items.forEach(function(x){if(x.tsrc==='manual')return;var t=x.section?map[rowKey(x)]:'';
+  if(t){x.topic=t;x.tsrc='map'}else{x.topic='Unsorted';x.tsrc='none'}})}
+function bulkPreview(items,idx,topic){var by={},n=0,nums=[];idx.forEach(function(i){var x=items[i];if(!x||x.topic!=='Unsorted')return;
+  var k=(x.section||'No section')+(x.sub?' \u203a '+x.sub:'');by[k]=(by[k]||0)+1;n++;nums.push(x.n!=null?x.n:i+1)});return {topic:topic,count:n,by:by,nums:nums}}
+function bulkApply(items,idx,topic){var n=0;idx.forEach(function(i){var x=items[i];if(x&&x.topic==='Unsorted'){x.topic=topic;x.tsrc='manual';n++}});return n}
+function keyOptions(txt){var out=[];txt.split('|').forEach(function(p){var m=p.trim().match(/^([A-E])\s*=\s*(.*)$/);if(m)out.push(m[2].trim())});return out}
+function headingOptions(txt){var parts=txt.split(/(?:^|\s)([A-E])\.\s+/).slice(1),o=[];for(var i=0;i<parts.length;i+=2)o.push(parts[i+1].trim());return o}
+function parseSections(pages){
+  var pl=pages.map(function(t){return String(t||'').replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u200b\ufeff]/g,' ').split('\n').map(function(s){return s.replace(/\s+/g,' ').trim()}).filter(Boolean)});
+  var fur=furniture(pl),lines=[],rm={furniture:0,noise:0,toc:0,pageno:0};
+  pl.forEach(function(L,pi){L.forEach(function(s,i){
+    var edge=i<2||i>=L.length-2;
+    if(edge&&fur[pnorm(s)]&&!OPT.test(s)&&!QS.test(s)&&!isTagLine(s)){rm.furniture++;return}
+    if(edge&&/^\d{1,3}$/.test(s)&&Math.abs(+s-(pi+1))<=2){rm.pageno++;return}
+    if(NOISE.test(s)){rm.noise++;return}
+    if(TOCLINE.test(s)){rm.toc++;return}
+    lines.push({s:s,p:pi+1})})});
+  var sec=null,kind='none',sub='',subBuf=[],cur=null,last=0,items=[],warn=[],skipped=[],secs=[],expect={},sitting=null,sitKey='',seenN={},
+      fmt='',key=null,heads=null,keyBuf=null,headBuf=null,noteMode=false;
+  function note(){return sec?'Section '+sec.no+' ('+sec.title+')':'Unsectioned text'}
+  function lookahead(i){var sig={sit:0,q:0,num:0,wr:0};for(var j=i+1;j<lines.length;j++){var s=lines[j].s;if(SECHEAD.test(s)&&(/\|/.test(s)||s===s.toUpperCase())&&!SUBFMT.test(s))break;
+      if(WRITTENHEAD.test(s)&&s.length<=80&&!QS.test(s))sig.wr++;else if(parseSitting(s))sig.sit++;else if(/^Q\d{1,3}\.(?:\s|$)/.test(s))sig.q++;else if(/^\d{1,3}[.)]\s+\S/.test(s))sig.num++}return sig}
+  function finish(){
+    if(!cur)return;var c=cur;cur=null;
+    var q=c.stem.reduce(function(a,p){return a?a+(p.charAt(0)==='\n'?'':' ')+p:p.replace(/^\n/,'')},'').replace(/[ \t]+\n/g,'\n').trim();
+    var meta={n:c.n,q:q,section:sec.title,secNo:sec.no,sub:c.sub,page:c.page};
+    if(c.sit)meta.sitting=c.sit;if(c.note)meta.note=c.note.trim();
+    if(c.kind==='bank'){
+      meta.type='mcq';meta.fmt=c.fmt;
+      if(c.fmt==='ar'){var A=(c.assertion||'').trim(),R=(c.reason||'').trim();
+        if(!A||!R)warn.push(note()+': question '+c.n+' is missing its '+(!A?'Assertion':'Reason')+' (page '+c.page+').');
+        meta.q='Assertion: '+A+'\nReason: '+R;meta.ar={assertion:A,reason:R};meta.o=(c.key||[]).slice();meta.shared={kind:'key',options:(c.key||[]).slice()}}
+      else if(c.fmt==='tf'){var st=c.st.map(function(x){return x.trim()});
+        if(st.length!==4)warn.push(note()+': question '+c.n+' has '+st.length+' statements, not 4 (page '+c.page+'). Check it.');
+        meta.q=(q+'\n'+st.map(function(x,i){return (i+1)+'. '+x}).join('\n')).trim();meta.tf={stem:q,statements:st};meta.o=(c.key||[]).slice();meta.shared={kind:'key',options:(c.key||[]).slice()}}
+      else if(c.fmt==='match'){meta.o=(c.heads||[]).slice();meta.shared={kind:'headings',options:(c.heads||[]).slice()};
+        if(meta.o.length!==5)warn.push(note()+': question '+c.n+' has '+meta.o.length+' shared headings (page '+c.page+'). Check it.')}
+      else{meta.o=c.o.map(function(x){return x.trim()});
+        if(meta.o.length!==5)warn.push(note()+': question '+c.n+' has '+meta.o.length+' options, not 5 (page '+c.page+'). Check it.')}
+      if(!q&&c.fmt!=='ar')warn.push(note()+': question '+c.n+' has no stem text (page '+c.page+').');
+      items.push(item(meta));sec.mcq++;return}
+    if(!q){warn.push(note()+': an empty question was skipped (page '+c.page+').');return}
+    if(c.kind==='mcq'){
+      if(c.o.length<2)warn.push(note()+': question '+c.n+' has only '+c.o.length+' option(s) (page '+c.page+'). Check it.');
+      meta.type='mcq';meta.o=c.o.map(function(x){return x.trim()});items.push(item(meta));sec.mcq++}
+    else{meta.type='essay';items.push(item(meta));sec.written++}}
+  lines.forEach(function(L,li){
+    var s=L.s,m;
+    if((m=s.match(SECHEAD))&&s.length<=120&&(/\|/.test(s)||s===s.toUpperCase())){
+      finish();var parts=(m[2]||'').split('|').map(function(x){return x.trim()}).filter(Boolean),title=parts[0]||('Section '+m[1]),marker=parts.slice(1).join(' ');
+      sec=secs.filter(function(z){return z.no===m[1]&&z.title===title})[0];
+      if(!sec){sec={no:m[1],title:title,mcq:0,written:0,page:L.p};secs.push(sec)}
+      if(/\bMCQs?\b|multiple[- ]choice/i.test(marker))kind='mcq';
+      else if(WRITTENHEAD.test(marker))kind='written';
+      else if(/MCQ BANK/i.test(title))kind='bank';
+      else{var g=lookahead(li);kind=g.wr?'pending':(g.q>=10?'bank':((g.sit||g.num)&&!(GUIDEWORDS.test(title)&&!g.sit)?'written':'none'))}
+      sub='';subBuf=[];last=0;sitting=null;sitKey='';fmt='';key=null;heads=null;keyBuf=null;headBuf=null;noteMode=false;return}
+    if(!sec)return;
+    if(kind==='bank'&&(m=s.match(SUBFMT))){finish();var t=m[2];
+      fmt=/single best/i.test(t)?'sba':/matching/i.test(t)?'match':/true\s*\/?\s*false/i.test(t)?'tf':/assertion/i.test(t)?'ar':'sba';
+      sub=m[2]+(m[3]?' (Q'+m[3]+'\u2013'+m[4]+')':'');key=null;heads=null;keyBuf=null;headBuf=null;return}
+    if(WRITTENHEAD.test(s)&&!QS.test(s)&&s.length<=80&&kind!=='bank'){finish();kind='written';sub='';subBuf=[];last=0;sitting=null;return}
+    if(kind==='none'||kind==='pending')return;
+    if(kind==='bank'){
+      if(keyBuf!==null){if(/^Q\d{1,3}\./.test(s)){key=keyOptions(keyBuf);keyBuf=null}else{keyBuf+=' '+s;return}}
+      if(headBuf!==null){if(/^Q\d{1,3}\./.test(s)){heads=headingOptions(headBuf);headBuf=null}else{headBuf+=' '+s;return}}
+      if(/^Key\s*:/i.test(s)){finish();keyBuf=s.replace(/^Key\s*:\s*/i,'');return}
+      if(/^HEADINGS\s*:/i.test(s)){finish();headBuf=s.replace(/^HEADINGS\s*:\s*/i,'');return}
+      var qm=s.match(/^Q(\d{1,3})\.\s*(.*)$/);
+      if(qm){var n=+qm[1];finish();
+        if(last&&n!==last+1)warn.push(note()+': numbering jumps from Q'+last+' to Q'+n+' (page '+L.p+'). A question may be missing.');
+        last=n;cur={kind:'bank',fmt:fmt,n:n,stem:[qm[2]||''],o:[],st:[],key:key,heads:heads,sub:sub,page:L.p};return}
+      if(!cur){skipped.push(s);return}
+      if(cur.fmt==='ar'){var am=s.match(/^(Assertion|Reason)\s*:\s*(.*)$/i);if(am){cur.part=am[1].toLowerCase();cur[cur.part]=am[2];return}
+        if(cur.part){cur[cur.part]+=' '+s;return}cur.stem.push(s);return}
+      if(cur.fmt==='tf'){var tm=s.match(/^(\d)\.\s+(.*)$/);if(tm&&+tm[1]===cur.st.length+1){cur.st.push(tm[2]);return}
+        if(cur.st.length){cur.st[cur.st.length-1]+=' '+s;return}cur.stem.push(s);return}
+      if(cur.fmt==='sba'){var om=s.match(/^([A-E])\)\s*(.*)$/);if(om&&om[1].charCodeAt(0)-65===cur.o.length){cur.o.push(om[2]);return}
+        if(cur.o.length)cur.o[cur.o.length-1]+=' '+s;else cur.stem.push(s);return}
+      cur.stem.push(s);return}
+    /* ---- mcq (marked) and written sections ---- */
+    if(isTagLine(s)){finish();subBuf=[];return}
+    if(kind==='written'){
+      var sit=parseSitting(s);
+      if(sit){finish();sitting=sit;sitKey=sit.raw;seenN={};noteMode=false;subBuf=[];return}
+      if(/^\u25a1\s*[A-Z]?\.?\s*\S/.test(s)||(/^(?:[A-Z]\.\s+)?[A-Z][A-Z0-9 ,&\/'\-:()\u2013\u2014\u00b7]{7,}$/.test(s)&&!/[a-z]/.test(s))){finish();sub=s.replace(/^\u25a1\s*/,'').trim();noteMode=false;sitting=null;sitKey='';seenN={};return}}
+    var q=kind==='mcq'?s.match(/^(\d{1,4})[.)]\s+(\S.*)$/):(s.match(/^E\s?(\d{1,3})[.)]\s*(\S.*)?$/i)||s.match(/^(\d{1,3})[.)]\s+(\S.*)$/));
+    if(q){var n2=+q[1],okStart=kind==='mcq'?(n2>last&&n2<=last+10):true;
+      if(okStart){
+        if(kind==='mcq'&&n2!==last+1)warn.push(note()+': numbering jumps from '+last+' to '+n2+' (page '+L.p+'). A question may be missing.');
+        finish();noteMode=false;
+        if(subBuf.length){var h=cleanHead(subBuf);sub=h.name;if(h.count!=null)expect[sec.no+'|'+sec.title+'\u203a'+sub]=h.count;subBuf=[]}
+        if(kind==='written'){var sk=sec.no+'|'+(sitKey||sub||'')+'#'+n2;if(seenN[sk])warn.push(note()+': number '+n2+' appears twice under "'+(sitKey||sub||'this section')+'" (page '+L.p+').');seenN[sk]=1}
+        cur={kind:kind,n:n2,stem:[q[2]||''],o:[],sub:sub,sit:sitting,page:L.p};last=n2;return}}
+    if(!cur){
+      if(kind==='mcq'||kind==='written'){if(s.length<=140&&!/[.?:;!]$/.test(s)&&!OPT.test(s)&&!NOTE.test(s))subBuf.push(s);else skipped.push(s)}return}
+    if(kind==='written'){
+      if(NOTE.test(s)){noteMode=true;cur.note=(cur.note?cur.note+' ':'')+s;return}
+      if(noteMode){cur.note+=' '+s;return}}
+    if(cur.kind==='mcq'){
+      var om2=s.match(OPT);
+      if(om2&&((om2[2]||om2[3]).toUpperCase().charCodeAt(0)-65)===cur.o.length){cur.o.push(om2[4]||'');return}
+      if(cur.o.length)cur.o[cur.o.length-1]+=' '+s;else cur.stem.push(s);return}
+    cur.stem.push(/^(?:[\u2022\u25cf\-]\s|\(?(?:[a-z]|[ivx]{1,4}|\d{1,2})[.)]\s)/i.test(s)?'\n'+s:s)});
+  finish();
+  items.forEach(stripTag);
+  var rows=secRows(items);
+  rows.forEach(function(r){var e=expect[r.key.replace(/^[^|]*\|/,'')];if(e!=null&&e!==r.mcq)warn.push(r.section+' \u203a '+r.sub+': the PDF says '+e+' questions but '+r.mcq+' were read.')});
+  return {items:items,warnings:warn,rows:rows,sections:secs,stats:{removed:rm,skipped:skipped.length,expect:expect}}}
+
+window.mcStripFooters=stripFooterText;window.mcImport={parseSections:parseSections,secRows:secRows,applyMap:applyMap,bulkPreview:bulkPreview,bulkApply:bulkApply,rowKey:rowKey,parse:parse,read:read,questions:questions,textOf:textOf,applyKey:applyKey,matchKey:matchKey,dupNumbers:dupNumbers,sig:sig,fromData:fromData,resolve:resolve,readHTML:readHTML};
 })();
 </script>
 <script id="ni-patch">
@@ -9967,32 +10251,52 @@ function topicsOf(c){var x=courses().find(function(z){return z.name===c});return
 window.__fileToText=window.__fileToText||mcImport.textOf;
 /* ---- Import screen ---- */
 var PAGE=40;
-function fresh(){return {step:1,text:'',file:null,pasted:false,items:[],warnings:[],type:'auto',course:'',mode:'one',topic:'',bank:'',newBank:'',key:'',skipDup:true,page:0,busy:false,viaAI:false}}
+function fresh(){return {step:1,text:'',file:null,pasted:false,items:[],warnings:[],type:'auto',course:'',mode:'mix',topic:'',bank:'',newBank:'',key:'',skipDup:false,page:0,busy:false,viaAI:false,sec:null,map:{},mapCourse:'',sel:{},prev:null,wbank:'__auto',keyRep:null,keySec:'',keyDone:false}}
 S=fresh();
-function setType(){if(S.type==='auto')return;S.items.forEach(function(x){if(S.type==='mcq')x.type=x.o.length>=2?'mcq':'saq';else x.type=S.type})}
+function setType(){if(S.type==='auto')return;S.items.forEach(function(x){if(S.type==='mcq')x.type=x.o.length>=2?'mcq':'essay';else x.type=S.type})}
 function canAI(){return typeof aiKeys==='function'&&aiKeys().length&&navigator.onLine!==false}
-function dupFlags(){var seen={};if(S.bank!=='__new')(AppState.questions||[]).forEach(function(q){if(q.bankId===S.bank)seen[mcImport.sig(q.q,q.o)]=1});
- return S.items.map(function(x){var k=mcImport.sig(x.q,x.type==='mcq'?x.o:[]);if(!x.keep)return false;if(seen[k])return true;seen[k]=1;return false})}
+var TAGRE=/[\[(]\s*(?:variant|question|q|version|copy|set)\s*#?\s*\d+\s*[\])]/gi;
+function dnrm(s){return nrm(String(s||'').replace(TAGRE,''))}
+function dset(x){var t=String(x.q||'').replace(TAGRE,' ')+' '+(x.type==='mcq'?(x.o||[]).join(' '):''),a=t.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean),s=Object.create(null),n=0;a.forEach(function(w){if(!s[w]){s[w]=1;n++}});return {s:s,n:n,o:x.type==='mcq'?(x.o||[]).length:0}}
+function jac(a,b){if(a.n<6||b.n<6||a.o!==b.o)return 0;if(Math.min(a.n,b.n)/Math.max(a.n,b.n)<0.8)return 0;var i=0,k;for(k in a.s)if(b.s[k])i++;return i/(a.n+b.n-i)}
+function ordSig(x){return dnrm(x.q)+'|'+(x.type==='mcq'?(x.o||[]).map(nrm).join('|'):'')}
+function setSig(x){return dnrm(x.q)+'|'+(x.type==='mcq'?(x.o||[]).map(nrm).sort().join('|'):'')}
+var _dm={k:'',v:null};
+function dupInfo(){
+  var bq=S.bank!=='__new'?(AppState.questions||[]).filter(function(q){return q.bankId===S.bank}):[];
+  var mk=S.bank+'|'+bq.length+'|'+S.items.map(function(x){return (x.keep?1:0)+ordSig(x)}).join('\n');
+  if(_dm.k===mk&&_dm.v)return _dm.v;
+  var sO={},sS={},near=[],bt=function(q){return {q:q.q,o:q.o||[],type:q.type?'essay':'mcq'}};
+  bq.forEach(function(q){var t=bt(q);if(!sO[ordSig(t)])sO[ordSig(t)]='a question already in the bank';if(!sS[setSig(t)])sS[setSig(t)]='a question already in the bank'});
+  if(bq.length<=3000)bq.forEach(function(q){var t=bt(q);if(t.type==='mcq')near.push({d:dset(t),ref:'a question already in the bank'})});
+  var res=S.items.map(function(x,i){if(!x.keep)return null;var o=ordSig(x),st=setSig(x),r=null,d=x.type==='mcq'?dset(x):null,
+      lab='#'+(i+1)+(x.n!=null&&x.n!==i+1?' (Q'+x.n+' in the file)':'')+(x.section?' ('+x.section+')':'');
+    if(sO[o])r={kind:'exact',ref:sO[o]};else if(sS[st])r={kind:'reorder',ref:sS[st]};
+    if(!r&&d){for(var j=0;j<near.length;j++){if(jac(d,near[j].d)>=0.9){r={kind:'near',ref:near[j].ref};break}}}
+    if(!sO[o])sO[o]=lab;if(!sS[st])sS[st]=lab;if(!r&&d)near.push({d:d,ref:lab});return r});
+  _dm={k:mk,v:res};return res}
+function dupFlags(){return dupInfo().map(function(r){return !!r})}
 function letter(i){return String.fromCharCode(65+i)}
 function view(){var v=$('#ni'),h='';if(!v)return;
- if(S.step===1){h='<div class="card"><h3 class="card-title">1 · Upload</h3><input id="niFile" type="file" class="input" accept=".html,.htm,.pdf,.docx,.pptx,.txt,.md,.json,.doc,.ppt,.rtf,image/*"><p class="text-sm text-muted mt-2">CBT HTML files, PDF, Word, PowerPoint, pictures, text and JSON. Or paste text:</p><textarea id="niPaste" class="input" rows="4" placeholder="Paste questions here"></textarea><label class="lbl mt-2">Question type</label><select id="niType" class="input"><option value="auto">Detect automatically</option><option value="mcq">MCQ</option><option value="saq">SAQ</option><option value="essay">Essay</option></select><div class="mt-3"><button class="btn btn-primary" onclick="ni.read()">Read questions</button> <button class="btn" onclick="pqDriveImport(\'import\')">☁️ From Google Drive</button> <span id="niSt" class="text-sm text-muted"></span></div></div>'}
+ if(S.step===1){h='<div class="card"><h3 class="card-title">1 · Upload</h3><input id="niFile" type="file" class="input" accept=".html,.htm,.pdf,.docx,.pptx,.txt,.md,.json,.doc,.ppt,.rtf,image/*"><p class="text-sm text-muted mt-2">CBT HTML files, PDF, Word, PowerPoint, pictures, text and JSON. Or paste text:</p><textarea id="niPaste" class="input" rows="4" placeholder="Paste questions here"></textarea><label class="lbl mt-2">Question type</label><select id="niType" class="input"><option value="auto">Detect automatically</option><option value="mcq">MCQ</option><option value="essay">Essay</option></select><div class="mt-3"><button class="btn btn-primary" onclick="ni.read()">Read questions</button> <button class="btn" onclick="pqDriveImport(\'import\')">☁️ From Google Drive</button> <span id="niSt" class="text-sm text-muted"></span></div></div>'}
  if(S.step===2){var m=S.items.filter(function(x){return x.type==='mcq'}),w=S.items.length-m.length,mk=m.filter(function(x){return x.a>=0}).length,missW=S.items.filter(function(x){return x.type!=='mcq'&&!x.model}).length,miss=(m.length-mk)+missW;
-  h='<div class="card"><h3 class="card-title">2 · Check and add answers</h3><p>Found <b>'+S.items.length+'</b> questions ('+m.length+' MCQ, '+w+' written). '+(m.length?mk+' of '+m.length+' MCQs have an answer.':'')+(S.viaAI?' Read with Gemini.':'')+'</p>';
+  h='<div class="card"><h3 class="card-title">2 · Check and add answers</h3><p>Found <b>'+S.items.length+'</b> questions ('+m.length+' MCQ, '+w+' essay). '+(m.length?mk+' of '+m.length+' MCQs have an answer.':'')+(S.viaAI?' Read with Gemini.':'')+'</p>'+secSummary();
   if(S.warnings.length)h+='<div class="card" style="border-color:var(--warning,#d97706);margin:8px 0"><b>Please check</b><ul style="padding-left:18px;margin:6px 0">'+S.warnings.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ul></div>';
   h+='<details'+(S.warnings.length?' open':'')+'><summary style="cursor:pointer">Preview what was read</summary>'+S.items.slice(0,3).map(function(x,i){return '<div class="text-sm" style="margin:8px 0"><b>'+(i+1)+'.</b> '+esc(x.q.slice(0,300))+x.o.map(function(o,j){return '<div>'+letter(j)+'. '+esc(o)+(x.a===j?' ✓':'')+'</div>'}).join('')+'</div>'}).join('')+'</details>';
   if(!S.viaAI)h+='<div class="mt-2"><button class="btn btn-sm'+(S.warnings.length?' btn-primary':'')+'" onclick="ni.gemini()">Read with Gemini</button> <span class="text-sm text-muted">Use if the questions look wrong. Sends this file to Google.</span></div>';
-  if(m.length){h+='<div class="mt-3"><b>Answer key</b> <span class="text-sm text-muted">(MCQ)</span><textarea id="niKey" class="input" rows="3" placeholder="1.B 2.C 3.A, or BCADE" onchange="ni.keyText(this.value)">'+esc(S.key)+'</textarea><div class="flex-row" style="flex-wrap:wrap;gap:8px"><button class="btn btn-sm" onclick="ni.keyFile()">Load key file…</button><button class="btn btn-sm" onclick="ni.apply()">Apply key</button><label class="text-sm"><input type="checkbox" id="niKeyOv"> Replace answers already in the file</label></div></div>'}
+  if(m.length){h+='<div class="mt-3"><b>Answer key</b> <span class="text-sm text-muted">(MCQ)</span><textarea id="niKey" class="input" rows="3" placeholder="1.B 2.C 3.A, or BCADE" onchange="ni.keyText(this.value)">'+esc(S.key)+'</textarea><div class="flex-row" style="flex-wrap:wrap;gap:8px"><button class="btn btn-sm" onclick="ni.keyFile()">Load key file…</button><button class="btn btn-sm" onclick="ni.apply()">Apply key</button><label class="text-sm"><input type="checkbox" id="niKeyOv"> Replace answers already in the file</label></div>'+keyUi()+'</div>'}
   if(miss)h+='<div class="mt-3"><b>'+miss+' still without an answer.</b><br><label><input type="radio" name="niA" value="skip" checked> Leave them blank for now</label><br><label><input type="radio" name="niA" value="ai"> Generate with AI (needs internet and a Gemini key)</label></div>';
   h+='<div class="mt-3"><button class="btn" onclick="ni.restart()">Back</button> <button class="btn btn-primary" onclick="ni.answers()">Continue</button> <span id="niSt" class="text-sm text-muted"></span></div></div>'}
  if(S.step===3){var hasFile=S.items.some(function(x){return x.fc||x.ft}),co=courses().map(function(c){return '<option '+(c.name===S.course?'selected':'')+'>'+esc(c.name)+'</option>'}).join(''),bk=(AppState.banks||[]).map(function(b){return '<option value="'+esc(b.id)+'" '+(S.bank===b.id?'selected':'')+'>'+esc(b.name)+'</option>'}).join('');
   var rad=function(val,t){return '<label style="display:block"><input type="radio" name="niM" value="'+val+'" '+(S.mode===val?'checked':'')+' onchange="ni.fillTopics()"> '+t+'</label>'};
-  h='<div class="card"><h3 class="card-title">3 · Destination</h3><label class="lbl">Course</label><select id="niCourse" class="input" onchange="ni.fillTopics()"><option value="">Choose course…</option>'+co+'</select><label class="lbl mt-2">Topics</label>'+(hasFile?rad('file','Keep the courses and topics saved in the file'):'')+rad('one','All one topic')+rad('mix','Mixed topics, sort for me')+'<div id="niOne"><select id="niTopic" class="input mt-2"></select><input id="niNewTopic" class="input mt-2" placeholder="or type a new topic name"></div><label class="lbl mt-2">Question bank</label><select id="niBank" class="input">'+bk+'<option value="__new" '+(S.bank==='__new'?'selected':'')+'>➕ New bank</option></select><input id="niNewBank" class="input mt-2" placeholder="or type a new bank name" value="'+esc(S.newBank)+'"><div class="mt-3"><button class="btn" onclick="ni.go(2)">Back</button> <button class="btn btn-primary" onclick="ni.dest()">Review</button> <span id="niSt" class="text-sm text-muted"></span></div></div>'}
- if(S.step===4){var dup=dupFlags(),nd=dup.filter(Boolean).length,pages=Math.max(1,Math.ceil(S.items.length/PAGE));S.page=Math.min(S.page,pages-1);var un=S.items.filter(function(x){return x.keep&&x.topic==='Unsorted'}).length;
+  h='<div class="card"><h3 class="card-title">3 · Destination</h3><label class="lbl">Course</label><select id="niCourse" class="input" onchange="ni.fillTopics()"><option value="">Choose course…</option>'+co+'</select><label class="lbl mt-2">Topics</label>'+(hasFile?rad('file','Keep the courses and topics saved in the file'):'')+rad('one','All one topic')+rad('mix','Mixed topics, sort for me')+'<div id="niOne"><select id="niTopic" class="input mt-2"></select><input id="niNewTopic" class="input mt-2" placeholder="or type a new topic name"></div><label class="lbl mt-2">Question bank</label><select id="niBank" class="input">'+bk+'<option value="__new" '+(S.bank==='__new'?'selected':'')+'>➕ New bank</option></select><input id="niNewBank" class="input mt-2" placeholder="or type a new bank name" value="'+esc(S.newBank)+'">'+wbHtml()+'<div class="mt-3"><button class="btn" onclick="ni.go(2)">Back</button> <button class="btn btn-primary" onclick="ni.dest()">Review</button> <span id="niSt" class="text-sm text-muted"></span></div></div>'}
+ if(S.step===4){var dupI=dupInfo(),dup=dupI.map(function(r){return !!(r&&r.kind==='exact')}),nd=dup.filter(Boolean).length,nr=dupI.filter(function(r){return r&&r.kind!=='exact'}).length,pages=Math.max(1,Math.ceil(S.items.length/PAGE));S.page=Math.min(S.page,pages-1);S._dupI=dupI;var un=S.items.filter(function(x){return x.keep&&x.topic==='Unsorted'}).length;
   h='<div class="card"><h3 class="card-title">4 · Review ('+S.items.length+')</h3><p class="text-sm text-muted">Nothing is saved until you press Add to bank. Edit or untick anything wrong. ✦ marks AI-generated answers: check them.</p>';
-  if(nd)h+='<label style="display:block"><input type="checkbox" '+(S.skipDup?'checked':'')+' onchange="ni.dupSet(this.checked)"> Skip '+nd+' duplicate(s)</label>';
-  if(un)h+='<p><b>'+un+' question(s) are Unsorted.</b> Give them a topic: <select id="niAll" class="input">'+topicList('').concat([]).map(function(t){return '<option>'+esc(t)+'</option>'}).join('')+'</select> <button class="btn btn-sm" onclick="ni.assign()">Apply to all Unsorted</button></p>';
+  if(nd||nr)h+='<div class="card" style="margin:8px 0"><b>'+(nd+nr)+' possible duplicate(s) flagged</b><p class="text-sm text-muted">Nothing is skipped automatically. '+nr+' are reordered or very similar; '+nd+' repeat both the wording and the option order. Duplicates never block saving.</p>'+(nd?'<label style="display:block"><input type="checkbox" '+(S.skipDup?'checked':'')+' onchange="ni.dupSet(this.checked)"> Skip the '+nd+' exact repeat(s) when saving</label>':'')+'</div>';
+  var fc=flagCount();if(fc)h+='<div class="card" style="margin:8px 0"><b>'+fc+' question(s) need correction</b><p class="text-sm text-muted">They stay in this list and are not saved. Everything else can be saved now, including Unsorted questions.</p></div>';
+  h+=keyBanner()+mapHtml()+bulkHtml(un);
   var pager=pages>1?'<div class="flex-row" style="gap:8px;margin:8px 0"><button class="btn btn-sm" onclick="ni.pg(-1)">‹ Previous</button><span class="text-sm">Page '+(S.page+1)+' of '+pages+'</span><button class="btn btn-sm" onclick="ni.pg(1)">Next ›</button></div>':'';h+=pager;
-  S.items.slice(S.page*PAGE,(S.page+1)*PAGE).forEach(function(x,k){var i=S.page*PAGE+k,tp=topicList(x.topic,x);h+='<div class="card" style="margin:8px 0"><div class="flex-row" style="justify-content:space-between"><label><input type="checkbox" '+(x.keep?'checked':'')+' onchange="ni.set('+i+',\'keep\',this.checked)"> <b>'+(i+1)+'</b> '+x.type.toUpperCase()+(x.ai?' ✦':'')+(dup[i]?' <span class="badge badge-warning">Duplicate</span>':'')+(x.type==='mcq'&&x.a<0?' <span class="badge badge-danger">No answer</span>':'')+'</label><button class="btn btn-sm" onclick="ni.del('+i+')">Delete</button></div><textarea class="input" rows="3" onchange="ni.set('+i+',\'q\',this.value)">'+esc(x.q)+'</textarea>';
+  S.items.slice(S.page*PAGE,(S.page+1)*PAGE).forEach(function(x,k){var i=S.page*PAGE+k,tp=topicList(x.topic,x);h+='<div class="card" style="margin:8px 0"><div class="flex-row" style="justify-content:space-between"><label><input type="checkbox" '+(x.keep?'checked':'')+' onchange="ni.set('+i+',\'keep\',this.checked)"> <b>'+(i+1)+'</b> '+x.type.toUpperCase()+srcTag(x)+(x.ai?' ✦':'')+(dup[i]?' <span class="badge badge-warning">Duplicate</span>':'')+(x.type==='mcq'&&x.a<0?' <span class="badge badge-danger">No answer</span>':'')+'</label><button class="btn btn-sm" onclick="ni.del('+i+')">Delete</button></div>'+cardExtra(x,i)+'<textarea class="input" rows="3" onchange="ni.set('+i+',\'q\',this.value)">'+esc(x.q)+'</textarea>';
    if(x.type==='mcq')h+='<textarea class="input mt-1" rows="'+Math.max(2,x.o.length)+'" onchange="ni.set('+i+',\'o\',this.value)">'+esc(x.o.join('\n'))+'</textarea><select class="input mt-1" onchange="ni.set('+i+',\'a\',this.value)"><option value="-1">Answer: not set</option>'+x.o.map(function(_,j){return '<option value="'+j+'" '+(x.a===j?'selected':'')+'>Answer: '+letter(j)+'</option>'}).join('')+'</select>';
    else h+='<textarea class="input mt-1" rows="3" placeholder="Model answer" onchange="ni.set('+i+',\'model\',this.value)">'+esc(x.model)+'</textarea><textarea class="input mt-1" rows="2" placeholder="Marking points, one per line" onchange="ni.set('+i+',\'rubric\',this.value)">'+esc((x.rubric||[]).join('\n'))+'</textarea>';
    h+='<select class="input mt-1" onchange="ni.set('+i+',\'topic\',this.value)">'+tp.map(function(t){return '<option '+(x.topic===t?'selected':'')+'>'+esc(t)+'</option>'}).join('')+'</select></div>'});
@@ -10010,10 +10314,72 @@ async function aiRead(){
  if(isDoc){if(f.size>14*1048576)throw Error('This file is over 14 MB, too large to send to Gemini. Split it into smaller parts.');st('Gemini is reading the file…');
   var mime=f.type||(/\.pdf$/i.test(f.name)?'application/pdf':'image/'+f.name.split('.').pop().toLowerCase().replace('jpg','jpeg'));raw=jsonOf(await gem(ASK,{mimeType:mime,data:await fileToBase64(f)}))}
  else{if(S.text.trim().length<20)throw Error('There is no readable text to send.');var c=chunks(S.text);if(c.length>20)throw Error('This file is very long. Split it into smaller parts.');for(var i=0;i<c.length;i++){st('Gemini is reading part '+(i+1)+' of '+c.length+'…');raw=raw.concat(jsonOf(await gem(ASK+'\n\nSOURCE:\n'+c[i])))}}
- return raw.map(function(x){var o=(Array.isArray(x.options)?x.options:[]).map(String),mc=o.length>=2&&x.type!=='saq'&&x.type!=='essay';return {n:Number.isInteger(x.n)?x.n:null,type:mc?'mcq':(x.type==='essay'?'essay':'saq'),q:String(x.q||x.question||'').trim(),o:mc?o:[],a:mc&&Number.isInteger(x.answerIndex)&&x.answerIndex>=0&&x.answerIndex<o.length?x.answerIndex:-1,model:String(x.model||''),rubric:[],e:String(x.explanation||''),ai:false,topic:'',fc:'',ft:'',raw:null,keep:true}}).filter(function(x){return x.q})}
-function sortTopics(){S.items.forEach(function(x){var tp=topicsOf(S.course),best='Unsorted',sc=0,q=(x.q+' '+x.o.join(' ')).toLowerCase();tp.forEach(function(t){var s=0;t.toLowerCase().split(/[^a-z]+/).filter(function(w){return w.length>3}).forEach(function(w){if(q.indexOf(w)>=0)s++});if(s>sc){sc=s;best=t}});x.topic=best})}
-async function aiSort(){if(!canAI())return;var un=S.items.map(function(x,i){return {i:i,x:x}}).filter(function(o){return o.x.topic==='Unsorted'});if(!un.length)return;var tp=topicsOf(S.course);if(!tp.length)return;
- for(var k=0;k<un.length;k+=25){var ch=un.slice(k,k+25),r=jsonOf(await gem('Assign each question to exactly one topic from this list: '+JSON.stringify(tp)+'. If none fits use "Unsorted". Return a JSON array only: [{"i":n,"topic":"..."}].\n'+ch.map(function(o){return JSON.stringify({i:o.i,q:o.x.q})}).join('\n')));r.forEach(function(a){if(S.items[a.i]&&tp.indexOf(a.topic)>=0)S.items[a.i].topic=a.topic})}}
+ return raw.map(function(x){var o=(Array.isArray(x.options)?x.options:[]).map(String),mc=o.length>=2&&x.type!=='essay'&&x.type!=='essay';return {n:Number.isInteger(x.n)?x.n:null,type:mc?'mcq':(x.type==='essay'?'essay':'essay'),q:String(x.q||x.question||'').trim(),o:mc?o:[],a:mc&&Number.isInteger(x.answerIndex)&&x.answerIndex>=0&&x.answerIndex<o.length?x.answerIndex:-1,model:String(x.model||''),rubric:[],e:String(x.explanation||''),ai:false,topic:'',fc:'',ft:'',raw:null,keep:true}}).filter(function(x){return x.q})}
+/* ---- MedCBT 6.0.4 (test): PDF section mapping, selective assignment, suggestion-only AI ---- */
+function nrm(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'')}
+function exactTopic(label,tp){var a=nrm(label),b=nrm(String(label||'').replace(/\s*\([^)]*\)\s*$/,''));for(var i=0;i<tp.length;i++){var t=nrm(tp[i]);if(t&&(t===a||t===b))return tp[i]}return ''}
+function rowsNow(){return S.sec?mcImport.secRows(S.items):[]}
+function initMap(){if(S.mapCourse!==S.course){S.map={};S.mapCourse=S.course}var tp=topicsOf(S.course);S.map=S.map||{};
+  rowsNow().forEach(function(r){if(S.map[r.key]===undefined)S.map[r.key]=exactTopic(r.sub||r.section,tp)})}
+function applyMapping(){mcImport.applyMap(S.items,S.map||{})}
+function secSummary(){if(!S.sec)return '';var by={};S.items.forEach(function(x){if(!x.section)return;var k=(x.secNo?x.secNo+'. ':'')+x.section,r=by[k]||(by[k]={m:0,w:0});if(x.type==='mcq')r.m++;else r.w++});
+  return '<div class="text-sm" style="margin:6px 0"><b>Sections found in the PDF:</b><ul style="padding-left:18px;margin:4px 0">'+Object.keys(by).map(function(k){return '<li>'+esc(k)+': '+by[k].m+' MCQ'+(by[k].w?', '+by[k].w+' essay':'')+'</li>'}).join('')+'</ul></div>'}
+var QSTART=/(?:^|\n)[ \t]*(?:question|ques|q)[ \t]*\.?[ \t]*\d{1,4}[ \t]*[:.)\-–]/i;
+function mergedQ(x){return !!x.mergedQ||QSTART.test(String(x.q||''))||(x.o||[]).some(function(t){return QSTART.test(String(t))})}
+function flagsOf(x){var hard=[],soft=[],o=x.o||[],all=String(x.q||'')+' '+o.join(' ');
+  if(!String(x.q||'').trim())hard.push('empty question text');
+  if(x.type==='mcq'){if(o.length<2)hard.push('fewer than 2 options');if(o.some(function(t){return !String(t).trim()}))hard.push('an empty option');
+    if(mergedQ(x))hard.push('another question is merged into this one');
+    if(/\d{3}\s\u00b7\s|\u0000/.test(all))hard.push('a heading is merged into the text');
+    if(o.some(function(t){return /\S[B-E]\.\s*[A-Za-z0-9]/.test(t)}))soft.push('an option may contain merged options')}
+  else if(/\d{3}\s\u00b7\s|\u0000/.test(all))hard.push('a heading is merged into the text');
+  if(/(?:^|[\s(])[A-Z]\s(?!(?:a|an|am|as|at|be|by|do|go|he|if|in|is|it|me|my|no|of|on|or|so|to|up|us|we)\b)[a-z]{1,2}(?=\s|$)/.test(String(x.q||'')))soft.push('text may be split by a subscript or superscript; compare with the PDF');
+  if(x.fmt==='sba'&&o.length!==5)soft.push('expected 5 options');if(x.fmt==='tf'&&(!x.tf||x.tf.statements.length!==4))soft.push('expected 4 statements');if(x.fmt==='ar'&&(!x.ar||!x.ar.assertion||!x.ar.reason))soft.push('assertion or reason missing');if(x.fmt==='match'&&o.length!==5)soft.push('expected 5 shared headings');
+  return {hard:hard,soft:soft}}
+function flagCount(){var n=0;S.items.forEach(function(x){if(x.keep&&flagsOf(x).hard.length)n++});return n}
+function secList(){var by={},o=[];S.items.forEach(function(x){if(x.type!=='mcq'||!x.section)return;var k=(x.secNo||'')+'|'+x.section;if(!by[k]){by[k]={no:x.secNo||'',title:x.section,count:0,key:k};o.push(by[k])}by[k].count++});return o}
+function knownSecs(){return secList().map(function(z){return {no:z.no,title:z.title}})}
+function flatSec(){if(!S.keySec)return null;var z=secList().filter(function(y){return y.key===S.keySec})[0];return z?{no:z.no,title:z.title}:null}
+function keyLine(R){var c=R.counts,p=[];p.push(R.applied+' answer'+(R.applied===1?'':'s')+' applied');if(c.kept)p.push(c.kept+' kept (already answered)');if(c.unmatched)p.push(c.unmatched+' unmatched');if(c.invalid)p.push(c.invalid+' invalid');if(c.ambiguous)p.push(c.ambiguous+' ambiguous');return 'Key: '+p.join(', ')+(c.unmatched+c.invalid+c.ambiguous?'. Flagged ones were not applied.':'.')}
+function keyUi(){var R=S.keyRep;if(!R)return '';var h='',sl=secList();
+  if(R.flat&&R.multi)h+='<div class="mt-2 text-sm"><label>This key has no section headings, so it belongs to: <select class="input" style="display:inline-block;width:auto" onchange="ni.keySec(this.value)"><option value="">choose a section\u2026</option>'+sl.map(function(z){return '<option value="'+esc(z.key)+'" '+(S.keySec===z.key?'selected':'')+'>'+esc((z.no?z.no+'. ':'')+z.title)+' ('+z.count+')</option>'}).join('')+'</select></label></div>';
+  h+='<div class="text-sm mt-2"><b>'+esc(keyLine(R))+'</b></div>';
+  var by={};R.rows.forEach(function(r){var k=(r.item.section||'(no section)');var o=by[k]||(by[k]={n:0,ok:0,bad:0});o.n++;if(r.status==='ok')o.ok++;else if(r.status!=='skipped')o.bad++});
+  var flagged=R.rows.filter(function(r){return r.status==='unmatched'||r.status==='invalid'||r.status==='ambiguous'||r.status==='kept'});
+  h+='<details class="text-sm"><summary style="cursor:pointer">See how the key was matched</summary><ul style="padding-left:18px;margin:4px 0">'+Object.keys(by).map(function(k){return '<li>'+esc(k)+': '+by[k].ok+' of '+by[k].n+' matched'+(by[k].bad?', '+by[k].bad+' flagged':'')+'</li>'}).join('')+'</ul>'
+    +(R.unusedSections.length?'<div>Key sections matching no question section: '+esc(R.unusedSections.join(', '))+'</div>':'')+(R.extraEntries?'<div>'+R.extraEntries+' key entr'+(R.extraEntries===1?'y has':'ies have')+' no question.</div>':'')
+    +(flagged.length?'<div style="margin-top:4px"><b>Flagged (not applied)</b></div><ul style="padding-left:18px;margin:4px 0">'+flagged.slice(0,40).map(function(r){return '<li>'+esc((r.item.section?r.item.section+' ':'')+'#'+(r.n!=null?r.n:'?'))+': '+r.status+', '+esc(r.why)+'</li>'}).join('')+(flagged.length>40?'<li>\u2026and '+(flagged.length-40)+' more</li>':'')+'</ul>':'')+'</details>';
+  return h}
+function keyBanner(){var R=S.keyRep;if(!R)return '';var c=R.counts,f=c.unmatched+c.invalid+c.ambiguous;return '<div class="card" style="margin:8px 0"><b>Answer key</b><p class="text-sm text-muted">'+esc(keyLine(R))+' Each card shows the key answer and the section it came from.</p></div>'}
+function keyCard(x){var K=x.keyInfo;if(!K)return '';if(K.status==='applied')return '<div class="mt-1 text-sm text-muted">Answer '+esc(K.letter)+' from the key ('+esc(K.section||'no section')+' #'+K.n+')</div>';if(K.status==='kept')return '<div class="mt-1 text-sm text-muted">Key not applied: '+esc(K.why)+'</div>';return '<div class="mt-1 text-sm"><span class="badge">Key not applied: '+esc(K.status)+'</span> '+esc(K.why)+'</div>'}
+function srcTag(x){return ' <span class="text-sm text-muted">'+(x.n!=null?'#'+x.n+' ':'')+(x.section?'\u00b7 '+esc(x.section)+(x.sub?' \u203a '+esc(x.sub):'')+(x.sitting?' \u203a '+esc(x.sitting.raw):''):'')+'</span>'}
+function wbHtml(){var mc=S.items.some(function(x){return x.type==='mcq'}),wr=S.items.some(function(x){return x.type!=='mcq'});if(!(mc&&wr))return '';
+  return '<label class="lbl mt-2">Essays go to</label><select id="niWBank" class="input"><option value="__auto" '+(S.wbank==='__auto'?'selected':'')+'>\u2795 New bank: \u201c\u2026 \u2013 Essays\u201d (kept apart from the MCQs)</option>'+(AppState.banks||[]).map(function(b){return '<option value="'+esc(b.id)+'" '+(S.wbank===b.id?'selected':'')+'>'+esc(b.name)+'</option>'}).join('')+'</select>'}
+function mapHtml(){if(S.mode!=='mix'||!S.sec)return '';var rows=rowsNow(),tp=topicsOf(S.course),lastSec=null,opt=function(sel){return '<option value="">Unsorted</option>'+tp.map(function(t){return '<option '+(sel===t?'selected':'')+'>'+esc(t)+'</option>'}).join('')};
+  var h='<div class="card" style="margin:8px 0"><b>PDF sections \u2192 MedCBT topics</b><p class="text-sm text-muted">Each question goes to the topic you choose for the PDF section it came from. Several sections can share one topic. Leave a section Unsorted if unsure: nothing is guessed from the wording of a question.</p>';
+  rows.forEach(function(r,i){var sk=r.secNo+'|'+r.section;
+    if(sk!==lastSec){lastSec=sk;h+='<div class="flex-row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><b style="flex:1 1 200px">'+esc(r.secNo?'Section '+r.secNo+': ':'')+esc(r.section)+'</b><select class="input" style="flex:1 1 180px" onchange="ni.mapSec('+i+',this.value)"><option value="__keep">Set every row below\u2026</option><option value="">Unsorted</option>'+tp.map(function(t){return '<option>'+esc(t)+'</option>'}).join('')+'</select></div>'}
+    h+='<div class="flex-row" style="gap:8px;align-items:center;margin:4px 0;flex-wrap:wrap"><span class="text-sm" style="flex:1 1 200px">'+esc(r.sub||'(no sub-heading)')+' <span class="text-muted">\u00b7 '+r.mcq+' MCQ'+(r.written?', '+r.written+' essay':'')+'</span></span><select class="input" style="flex:1 1 180px" onchange="ni.setMap('+i+',this.value)">'+opt(S.map[r.key])+'</select></div>'});
+  return h+'</div>'}
+function bulkHtml(un){if(!un)return '';var tp=topicList('').filter(function(t){return t!=='Unsorted'}),rows=rowsNow(),n=Object.keys(S.sel).filter(function(k){return S.sel[k]}).length;
+  var h='<div class="card" style="margin:8px 0"><b>'+un+' question(s) still Unsorted</b><p class="text-sm text-muted">Each can be saved as Unsorted and organised later in the Question Explorer. To sort some now, tick them, choose a topic, preview, then confirm. Nothing changes until you confirm.</p><div class="flex-row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn btn-sm" onclick="ni.selPage()">Tick Unsorted on this page</button>';
+  if(rows.length)h+='<select class="input" style="max-width:260px" onchange="ni.selRow(this.value)"><option value="">Tick Unsorted from a PDF section\u2026</option>'+rows.map(function(r,i){var c=S.items.filter(function(x){return x.keep&&x.topic==='Unsorted'&&mcImport.rowKey(x)===r.key}).length;return c?'<option value="'+i+'">'+esc(r.section+(r.sub?' \u203a '+r.sub:''))+' ('+c+')</option>':''}).join('')+'</select>';
+  h+='<button class="btn btn-sm" onclick="ni.selClear()">Untick all</button><span class="text-sm">'+n+' ticked</span></div><div class="flex-row mt-2" style="gap:8px;flex-wrap:wrap;align-items:center"><select id="niBulk" class="input" style="max-width:260px">'+tp.map(function(t){return '<option>'+esc(t)+'</option>'}).join('')+'</select><button class="btn btn-sm" onclick="ni.bulkPreview()">Preview</button>'+(canAI()?'<button class="btn btn-sm" onclick="ni.aiSuggest()">Suggest with Gemini</button>':'')+'</div>';
+  if(S.prev){var P=S.prev;h+='<div class="card" style="margin:8px 0;border-color:var(--accent,#2563eb)"><b>Preview: '+P.count+' question(s) \u2192 '+esc(P.topic)+'</b><ul class="text-sm" style="padding-left:18px;margin:4px 0">'+Object.keys(P.by).map(function(k){return '<li>'+esc(k)+': '+P.by[k]+'</li>'}).join('')+'</ul><div class="text-sm text-muted">Question numbers: '+P.nums.slice(0,30).join(', ')+(P.nums.length>30?' \u2026':'')+'</div><button class="btn btn-sm btn-primary mt-2" onclick="ni.bulkConfirm()">Confirm assignment</button> <button class="btn btn-sm" onclick="ni.bulkCancel()">Cancel</button></div>'}
+  return h+'</div>'}
+function cardExtra(x,i){var h='';
+  h+=keyCard(x);
+  var Dp=(S._dupI||[])[i];if(Dp)h+='<div class="mt-1 text-sm"><span class="badge">Possible duplicate: '+(Dp.kind==='exact'?'same wording and option order as ':Dp.kind==='reorder'?'same wording, options in a different order from ':Dp.kind==='near'?'very similar wording and options to ':'same wording as ')+esc(Dp.ref)+'</span> Kept unless you choose to skip it.</div>';
+  var F=flagsOf(x);if(F.hard.length)h+='<div class="mt-1 text-sm"><span class="badge badge-danger">Needs correction: '+esc(F.hard.join('; '))+'</span> It will not be saved until fixed (or unticked).</div>';else if(F.soft.length)h+='<div class="mt-1 text-sm"><span class="badge">Check: '+esc(F.soft.join('; '))+'</span></div>';
+  if(x.keep&&x.topic==='Unsorted')h+='<div class="mt-1 text-sm"><label><input type="checkbox" '+(S.sel[i]?'checked':'')+' onchange="ni.sel('+i+',this.checked)"> Select for bulk assignment</label>'+(x.sug?' <span class="badge">Gemini suggests: '+esc(x.sug)+'</span> <button class="btn btn-sm" onclick="ni.sugUse('+i+')">Use</button>':'')+'</div>';
+  return h}
+/* Gemini only SUGGESTS a topic for questions that are still Unsorted. It never changes a topic that came from a PDF section or from you. */
+async function aiSuggest(){if(!canAI())return;var tp=topicsOf(S.course).filter(function(t){return t!=='Unsorted'});if(!tp.length)return;
+  var un=S.items.map(function(x,i){return {i:i,x:x}}).filter(function(o){return o.x.keep&&o.x.topic==='Unsorted'});
+  for(var s=0;s<un.length;s+=25){var part=un.slice(s,s+25);st('Gemini is suggesting topics\u2026');
+    var out=jsonOf(await gem('Suggest the best topic for each question from this list ONLY: '+JSON.stringify(tp)+'. If none clearly fits, use null. Reply as JSON: [{"i":number,"topic":string|null}].\n\n'+JSON.stringify(part.map(function(o){return {i:o.i,q:o.x.q.slice(0,300),section:o.x.section||''}}))));
+    (Array.isArray(out)?out:[]).forEach(function(a){var x=S.items[a&&a.i];if(x&&x.topic==='Unsorted'&&a.topic&&tp.indexOf(a.topic)>=0)x.sug=a.topic})}}
+
 function st(m){var e=$('#niSt');if(e)e.textContent=m||''}
 async function locked(label,fn){if(S.busy)return;var run=S;run.busy=true;try{await fn()}catch(e){st(label+': '+e.message)}finally{run.busy=false}}
 window.ni={go:function(n){if(S.busy)return;S.step=n;view()},
@@ -10021,44 +10387,57 @@ window.ni={go:function(n){if(S.busy)return;S.step=n;view()},
  restart:function(){if(S.busy)return;S=fresh();view()},
  read:function(){return locked('Could not read',async function(){S.type=$('#niType').value;var p=$('#niPaste').value.trim(),f=$('#niFile').files[0];if(!p&&!f)throw Error('Choose a file or paste some questions first.');
    S.file=f||null;S.pasted=!!p;S.viaAI=false;S.key='';var r;if(p){var pr=mcImport.parse(p);r={items:pr.items,warnings:pr.warnings,text:p}}else r=await mcImport.questions(f,st);
-   S.text=r.text;S.items=r.items;S.warnings=r.warnings;
+   S.text=r.text;S.items=r.items;S.items.forEach(function(x){if(x.type==='saq')x.type='essay'});S.warnings=r.warnings;S.sec=(r.sections&&r.sections.length)?r.sections:null;S.map={};S.mapCourse='';S.sel={};S.prev=null;S.keyRep=null;S.keySec='';S.keyDone=false;if(S.sec)S.mode='mix';
    if(!S.items.length){if(!canAI())throw Error('No questions could be read'+(S.warnings.length?'. '+S.warnings[0]:'')+(/[.”]$/.test(S.warnings[0]||'')?' ':'. ')+'To try Gemini, add a key in Settings & AI and connect to the internet.');
      if(!await uiConfirm('No questions could be read directly. Send this '+(p?'text':'file')+' to Google Gemini to read it?'))throw Error('No questions found.');
      S.items=await aiRead();S.viaAI=true;S.warnings=['Gemini read this file. Compare it with the original before saving.'];if(!S.items.length)throw Error('No questions found.')}
    setType();S.step=2;view()})},
  gemini:function(){return locked('Gemini could not read it',async function(){if(!canAI())throw Error('Add a Gemini key in Settings & AI and connect to the internet.');var got=await aiRead();if(!got.length)throw Error('Gemini found no questions. Your first result is unchanged.');
-   S.items=got;S.viaAI=true;S.warnings=['Gemini read this file. Compare it with the original before saving.'];setType();view()})},
- keyText:function(v){S.key=v},
+   S.items=got;S.sec=null;S.sel={};S.prev=null;S.viaAI=true;S.warnings=['Gemini read this file. Compare it with the original before saving.'];setType();view()})},
+ keyText:function(v){S.key=v;S.keyDone=false},
  keyFile:function(){var i=document.createElement('input');i.type='file';i.accept='.txt,.pdf,.docx,.json,.html,.htm,image/*';i.onchange=async function(){if(!i.files[0])return;try{st('Reading key…');S.key=await window.__fileToText(i.files[0]);var box=$('#niKey');if(box)box.value=S.key;ni.apply()}catch(e){st(e.message)}};i.click()},
- apply:function(){var box=$('#niKey');if(box)S.key=box.value;if(!S.key.trim()){st('Paste or load a key first.');return false}var k=mcParseKey(S.key);if(!k.n){st('No answers recognised in that key. Use lines like 1.B or a run such as BCADE.');return false}
-   var ov=!!($('#niKeyOv')||{}).checked,n=mcImport.applyKey(S.items,k,ov);view();st('Key has '+k.n+' answers. '+n+' applied.'+(k.map.size&&mcImport.dupNumbers(S.items)?' Warning: question numbers repeat, so check these matches.':''));return n>0},
- answers:function(){if(S.key.trim()&&!S.keyDone){var k=mcParseKey(S.key);if(!k.n)return st('No answers recognised in that key. Fix it or clear the box.');mcImport.applyKey(S.items,k,!!($('#niKeyOv')||{}).checked)}
+ apply:function(){var box=$('#niKey');if(box)S.key=box.value;if(!S.key.trim()){st('Paste or load a key first.');return false}var k=mcParseKey(S.key,knownSecs());if(!k.n){st('No answers recognised in that key. Use lines like 1.B or a run such as BCADE.');return false}
+   S.items.forEach(function(x){if(x.keyInfo){if(x.keyInfo.status==='applied'&&x.a>=0)x.a=-1;delete x.keyInfo}});
+   var ov=!!($('#niKeyOv')||{}).checked,n=mcImport.applyKey(S.items,k,ov,{flatSection:flatSec()});S.keyRep=mcImport.applyKey.last;S.keyDone=true;view();st(keyLine(S.keyRep));return n>0},
+ keySec:function(v){S.keySec=v;if(S.key.trim())ni.apply();else view()},
+ answers:function(){if(S.key.trim()&&!S.keyDone){var k=mcParseKey(S.key,knownSecs());if(!k.n)return st('No answers recognised in that key. Fix it or clear the box.');ni.apply()}
    var c=(document.querySelector('input[name=niA]:checked')||{}).value;return locked('AI step failed',async function(){if(c==='ai'){if(!canAI())throw Error('Add a Gemini key in Settings & AI and connect to the internet.');await aiAnswers()}S.mode=S.items.some(function(x){return x.fc&&x.ft})?'file':S.mode;S.step=3;view()})},
  fillTopics:function(){var c=$('#niCourse').value,mode=(document.querySelector('input[name=niM]:checked')||{}).value;$('#niOne').style.display=mode==='one'?'':'none';$('#niTopic').innerHTML=topicsOf(c).map(function(x){return '<option '+(x===S.topic?'selected':'')+'>'+esc(x)+'</option>'}).join('')},
- dest:function(){return locked('Could not continue',async function(){S.course=$('#niCourse').value;S.mode=document.querySelector('input[name=niM]:checked').value;S.newBank=$('#niNewBank').value.trim();S.bank=S.newBank?'__new':$('#niBank').value;
+ dest:function(){return locked('Could not continue',async function(){S.course=$('#niCourse').value;S.mode=document.querySelector('input[name=niM]:checked').value;S.newBank=$('#niNewBank').value.trim();S.bank=S.newBank?'__new':$('#niBank').value;var wbx=$('#niWBank');S.wbank=wbx?wbx.value:'__auto';
    if(!S.course&&!(S.mode==='file'&&S.items.every(function(x){return x.fc})))throw Error('Choose a course first.');if(!S.bank||(S.bank==='__new'&&!S.newBank))throw Error('Pick or name a question bank.');
    if(S.mode==='one'){var tp=$('#niNewTopic').value.trim()||$('#niTopic').value;if(!tp)throw Error('Choose a topic or type a new one.');S.topic=tp;S.items.forEach(function(x){x.topic=tp})}
    else if(S.mode==='file'){S.topic='';S.items.forEach(function(x){x.topic=x.ft||'Unsorted'})}
-   else{S.topic='';sortTopics();try{st('Sorting…');await aiSort()}catch(e){}}
+   else{S.topic='';S.items.forEach(function(x){if(x.tsrc==='manual')x.tsrc=''});initMap();applyMapping()}
    S.page=0;S.step=4;view()})},
  pg:function(d){S.page=Math.max(0,S.page+d);view();$('#ni').scrollIntoView()},
  dupSet:function(v){S.skipDup=v},
- assign:function(){var t=$('#niAll').value;S.items.forEach(function(x){if(x.topic==='Unsorted')x.topic=t});view()},
- set:function(i,k,v){var x=S.items[i];if(k==='o'){var old=x.a>=0?x.o[x.a]:null;x.o=String(v).split('\n').map(function(s){return s.trim()}).filter(Boolean);var at=old===null?-1:x.o.indexOf(old);if(at>=0)x.a=at;else if(x.a>=x.o.length)x.a=-1;view()}else if(k==='rubric')x.rubric=String(v).split('\n').filter(Boolean);else if(k==='a'){x.a=+v;x.ai=false}else{x[k]=v;if(k==='keep')view()}},
- del:function(i){S.items.splice(i,1);view()},
- save:function(){return locked('Could not save',async function(){var dup=dupFlags(),ch=S.items.filter(function(x,i){return x.keep&&!(S.skipDup&&dup[i])});if(!ch.length)return toast(dup.some(Boolean)?'Nothing to add: the ticked questions are duplicates.':'Nothing selected.');
-   if(ch.some(function(x){return x.topic==='Unsorted'||!x.topic}))return toast('Assign a topic to every “Unsorted” question first.');
-   if(ch.some(function(x){return x.type==='mcq'&&x.o.length<2}))return toast('Every MCQ needs at least 2 options.');
+ setMap:function(i,v){var r=rowsNow()[i];if(!r)return;S.map[r.key]=v;applyMapping();S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)},
+ mapSec:function(i,v){if(v==='__keep')return;var rows=rowsNow(),r=rows[i];if(!r)return;rows.forEach(function(z){if(z.secNo===r.secNo&&z.section===r.section)S.map[z.key]=v});applyMapping();S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)},
+ sel:function(i,on){if(on)S.sel[i]=true;else delete S.sel[i];S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)},
+ selPage:function(){for(var i=S.page*PAGE;i<Math.min(S.items.length,(S.page+1)*PAGE);i++){var x=S.items[i];if(x.keep&&x.topic==='Unsorted')S.sel[i]=true}S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)},
+ selRow:function(v){if(v==='')return;var r=rowsNow()[+v];if(!r)return;S.items.forEach(function(x,i){if(x.keep&&x.topic==='Unsorted'&&mcImport.rowKey(x)===r.key)S.sel[i]=true});S.prev=null;view()},
+ selClear:function(){S.sel={};S.prev=null;view()},
+ bulkPreview:function(){var t=($('#niBulk')||{}).value,idx=Object.keys(S.sel).filter(function(k){return S.sel[k]}).map(Number);if(!t)return toast('Choose a topic first.');if(!idx.length)return toast('Tick at least one Unsorted question first.');
+   var P=mcImport.bulkPreview(S.items,idx,t);if(!P.count)return toast('None of the ticked questions are Unsorted.');S.prev={topic:t,idx:idx,count:P.count,by:P.by,nums:P.nums};view()},
+ bulkConfirm:function(){if(!S.prev)return;var n=mcImport.bulkApply(S.items,S.prev.idx,S.prev.topic),t=S.prev.topic;S.sel={};S.prev=null;view();toast(n+' question(s) assigned to '+t+'.')},
+ bulkCancel:function(){S.prev=null;view()},
+ aiSuggest:function(){return locked('Gemini suggestions failed',async function(){await aiSuggest();view();toast('Suggestions added. They are not applied until you choose them.')})},
+ sugUse:function(i){var x=S.items[i];if(x&&x.sug&&x.topic==='Unsorted'){x.topic=x.sug;x.tsrc='manual';delete S.sel[i];S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)}},
+ set:function(i,k,v){var x=S.items[i];if(k==='o'){var old=x.a>=0?x.o[x.a]:null;x.o=String(v).split('\n').map(function(s){return s.trim()}).filter(Boolean);var at=old===null?-1:x.o.indexOf(old);if(at>=0)x.a=at;else if(x.a>=x.o.length)x.a=-1;view()}else if(k==='rubric')x.rubric=String(v).split('\n').filter(Boolean);else if(k==='a'){x.a=+v;x.ai=false}else{x[k]=v;if(k==='topic'){x.tsrc='manual';x.sug=null;S.prev=null;var y=window.scrollY;view();window.scrollTo(0,y)}else if(k==='keep')view()}},
+ del:function(i){S.items.splice(i,1);S.sel={};S.prev=null;view()},
+ save:function(){return locked('Could not save',async function(){var dupI=dupInfo(),dup=dupI.map(function(r){return !!(r&&r.kind==='exact')}),held=S.items.filter(function(x){return x.keep&&flagsOf(x).hard.length}),ch=S.items.filter(function(x,i){return x.keep&&!(S.skipDup&&dup[i])&&!flagsOf(x).hard.length});if(!ch.length)return toast(held.length?'Nothing saved: the ticked questions need correction first.':(dup.some(Boolean)?'Nothing to add: the ticked questions are duplicates.':'Nothing selected.'));
    var bankId=S.bank;if(bankId==='__new'){var b={id:uid('bnk'),name:S.newBank,created:Date.now()};await dbPut('banks',b);bankId=b.id}
+   var wBankId=bankId;if(ch.some(function(x){return x.type==='mcq'})&&ch.some(function(x){return x.type!=='mcq'})){if(S.wbank&&S.wbank!=='__auto')wBankId=S.wbank;else{var mainName=S.bank==='__new'?S.newBank:((AppState.banks||[]).find(function(z){return z.id===S.bank})||{}).name||'Imported';var wb={id:uid('bnk'),name:mainName+' \u2013 Essays',created:Date.now()};await dbPut('banks',wb);wBankId=wb.id}}
    var qs=ch.map(function(x,i){var src=x.raw||{},course=(S.mode==='file'&&x.fc)||S.course;
-     var r={q:x.q,course:course,topic:x.topic,bankId:bankId,e:(x.ai&&x.type==='mcq'?'AI-suggested answer, please verify. ':'')+x.e,source:src.source||(S.file&&!S.pasted?S.file.name:'Pasted text'),stats:src.stats,sr:src.sr,bm:src.bm};
+     var r={q:x.q,course:course,topic:(x.topic||'Unsorted'),bankId:(x.type==='mcq'?bankId:wBankId),e:(x.ai&&x.type==='mcq'?'AI-suggested answer, please verify. ':'')+x.e,source:src.source||((S.file&&!S.pasted?S.file.name:'Pasted text')+(x.section?' \u203a '+x.section+(x.sub?' \u203a '+x.sub:''):'')),stats:src.stats,sr:src.sr,bm:src.bm};
      if(x.type==='mcq'){r.o=x.o;r.a=x.a}else{r.type=x.type;r.model=x.model;r.rubric=x.rubric}
-     var q=normalizeQuestion(r,bankId);if(x.n!=null)q.n=x.n;q.ord=i;q.src=S.file&&!S.pasted?S.file.name:'Pasted text';return q});
+     var q=normalizeQuestion(r,r.bankId);if(x.n!=null)q.n=x.n;if(x.section){q.srcSection=x.section;q.srcTopic=x.sub||''}if(x.secNo)q.srcSecNo=x.secNo;if(x.keyInfo&&x.keyInfo.status==='applied')q.srcKey={section:x.keyInfo.section,n:x.keyInfo.n,letter:x.keyInfo.letter};if(x.sitting){q.srcSitting=x.sitting.raw;q.srcSittingMeta=x.sitting}if(x.fmt)q.srcFormat=x.fmt;if(x.note)q.srcNote=x.note;if(x.shared)q.shared=x.shared;if(x.tf)q.tf=x.tf;if(x.ar)q.ar=x.ar;if(x.examTag)q.srcTag=x.examTag;q.ord=i;q.src=S.file&&!S.pasted?S.file.name:'Pasted text';return q});
    await dbPutMany('questions',qs);
    var wanted={};qs.forEach(function(q){(wanted[q.course]=wanted[q.course]||{})[q.topic]=1});
    for(var name in wanted){var c=courses().find(function(z){return z.name===name}),add=Object.keys(wanted[name]);if(!c){await dbPut('courses',{id:uid('crs'),name:name,topics:add});continue}
      var have=topicsOf(name),more=add.filter(function(t){return have.indexOf(t)<0});if(more.length){c.topics=(c.topics||[]).concat(more);await dbPut('courses',c)}}
-   await reloadAllFromDB();refreshAllSelectors();var skipped=S.items.filter(function(x,i){return x.keep&&S.skipDup&&dup[i]}).length;toast('Added '+qs.length+' questions to the bank.'+(skipped?' '+skipped+' duplicate(s) skipped.':''),4500);S=fresh();view()})}};
+   await reloadAllFromDB();refreshAllSelectors();var skipped=S.items.filter(function(x,i){return x.keep&&S.skipDup&&dup[i]}).length;var nU=qs.filter(function(q){return q.topic==='Unsorted'}).length;toast('Added '+qs.length+' questions ('+(qs.length-nU)+' with topics, '+nU+' Unsorted).'+(skipped?' '+skipped+' duplicate(s) skipped.':'')+(held.length?' '+held.length+' need correction and stayed here.':''),6000);
+   if(held.length){if(S.bank==='__new'){S.bank=bankId;S.newBank=''}if(wBankId!==bankId)S.wbank=wBankId;S.items=held;S.sel={};S.prev=null;S.page=0;view()}else{S=fresh();view()}})}};
 /* ---- Install ---- */
 view();
 var _g=window.go;window.go=function(v){var r=_g.apply(this,arguments);if(v==='upload'&&!S.busy)view();return r};
