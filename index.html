@@ -89,7 +89,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MedCBT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>MedCBT Pro6.0 — Offline Medical Exam Prep &amp; CBT Engine</title>
+<title>MedCBT Pro6.1 — Offline Medical Exam Prep &amp; CBT Engine</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -555,6 +555,13 @@ html,body{font-feature-settings:'cv11','ss01';text-rendering:optimizeLegibility}
 
 </style>
 <style id="p54css">
+/* Viva Voce prototype refresh */
+.vv-welcome{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px 20px;margin-bottom:14px;border:1px solid var(--border-subtle);border-radius:16px;background:linear-gradient(135deg,var(--surface),var(--surface-2));flex-wrap:wrap}
+.vv-stats{display:flex;gap:8px}.vv-stats>div{min-width:72px;padding:9px 12px;border:1px solid var(--border-subtle);border-radius:12px;text-align:center;background:var(--surface)}.vv-stats b{display:block;font-size:19px}.vv-stats span{font-size:11px;color:var(--text-muted)}
+.vv-config{padding:18px}.vv-section{padding:16px 0;border-top:1px solid var(--border-subtle)}.vv-section h4{font-size:13px;font-weight:750;letter-spacing:.03em;margin:0 0 12px;color:var(--text)}
+.vv-personalities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0 12px}.vv-personality{display:flex;gap:9px;align-items:flex-start;padding:11px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-2);cursor:pointer}.vv-personality:has(input:checked){border-color:var(--primary);background:color-mix(in srgb,var(--primary) 7%,var(--surface))}.vv-personality input{margin-top:3px;accent-color:var(--primary)}.vv-personality span{display:flex;flex-direction:column;gap:3px}.vv-personality b{font-size:13px}.vv-personality small{font-size:11px;color:var(--text-muted);line-height:1.4}.vv-personality em{font-size:10px;font-style:normal;color:var(--primary);font-weight:700}
+.vv-start-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-top:16px;border-top:1px solid var(--border-subtle);flex-wrap:wrap}.vv-start-row small{display:block;color:var(--text-muted);font-size:12px;margin-top:3px}
+@media(max-width:560px){.vv-personalities{grid-template-columns:1fr}.vv-config{padding:13px}.vv-stats{width:100%;justify-content:space-between}.vv-stats>div{flex:1}}
 /* ===== Viva ===== */
 .vv-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px} .vv-library-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:10px}.vv-library-file{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-2);cursor:pointer}.vv-library-file input{margin-top:3px;accent-color:var(--primary)}.vv-library-file span{display:flex;flex-direction:column;gap:3px;min-width:0}.vv-library-file b{overflow-wrap:anywhere}.vv-library-file small{font-size:11px;color:var(--text-muted)}
 .vv-q{background:linear-gradient(135deg,#25236a,#4a48aa);color:#fff;border-radius:16px;padding:18px 22px;margin:12px 0;box-shadow:0 8px 24px rgba(55,53,140,.22)}
@@ -6217,7 +6224,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
   const URLS = {};
   const slUrl = (s) => URLS[s.id] || (URLS[s.id] = URL.createObjectURL(s.blob));
   const slPut = (s) => stx('readwrite', (o) => o.put(s));
-  SDB.then(() => stx('readonly', (o) => o.getAll())).then((r) => { SL = r || []; sReady = true; if (activeView === 'spot') renderSpot(); spBadge(); }).catch(() => { sReady = true; if (activeView === 'spot') renderSpot(); });
+  SDB.then(() => stx('readonly', (o) => o.getAll())).then((r) => { SL = r || []; sReady = true; restoreSP(); if (activeView === 'spot') renderSpot(); spBadge(); }).catch(() => { sReady = true; if (activeView === 'spot') renderSpot(); });
 
   /* ---- spaced repetition (same SM-2 as Spaced Review) ---- */
   const srNew = () => ({ ease: 2.5, ivl: 0, reps: 0, lapses: 0, due: Date.now(), last: 0 });
@@ -6325,6 +6332,10 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
 
   /* ---- state ---- */
   const SP = { tab: 'home', run: null, filt: '' };
+  const SPKEY = 'medcbt_spotter_run_v1';
+  function saveSP() { try { if (SP.run && !SP.run.done) localStorage.setItem(SPKEY, JSON.stringify(SP.run)); else localStorage.removeItem(SPKEY); } catch (x) {} }
+  function restoreSP() { try { const r = JSON.parse(localStorage.getItem(SPKEY) || 'null'); if (!r || SP.run || !Array.isArray(r.ids)) return; r.ids = r.ids.filter((id) => SL.some((x) => x.id === id)); if (!r.ids.length || r.i >= r.ids.length) { localStorage.removeItem(SPKEY); return; } if (!r.paused && r.phase === 'view') r.left = Math.max(0, r.endAt - Date.now()); SP.run = r; } catch (x) {} }
+  window.addEventListener('pagehide', saveSP);
   const cfg = () => ({ sec: +LS('spSec') || 30, bell: LS('spBell') !== '0', vib: LS('spVib') !== '0', hide: LS('spHide') !== '0', shuf: LS('spShuf') !== '0', n: +LS('spN') || 10, src: LS('spSrc') || 'due' });
   const SECS = [10, 15, 20, 30, 45, 60, 90];
 
@@ -6335,7 +6346,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
   const dueTxt = (s) => !s.sr ? 'New' : s.sr.due <= Date.now() ? 'Due now' : 'Back in ' + fmtDays(Math.max(1, Math.ceil((s.sr.due - Date.now()) / DAY)));
 
   function renderSpot() {
-    const v = $('#v-spot'); if (!v) return;
+    saveSP(); const v = $('#v-spot'); if (!v) return;
     if (SP.run) return renderRun(v);
     const c = cfg(), now = Date.now();
     const lab = labelled(), due = dueSlides(), nw = newSlides(), unl = SL.length - lab.length;
@@ -6716,7 +6727,7 @@ this.workerSrc)).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoCa
 
   function verMark() {
     const s = $('#v-settings'); if (!s || $('#verMark')) return;
-    s.insertAdjacentHTML('beforeend', '<div id="verMark" style="text-align:center;margin:26px 0 10px;font-size:12px;letter-spacing:.08em;color:var(--text-faint);opacity:.75;user-select:none">MedCBT · Pro6.0</div>');
+    s.insertAdjacentHTML('beforeend', '<div id="verMark" style="text-align:center;margin:26px 0 10px;font-size:12px;letter-spacing:.08em;color:var(--text-faint);opacity:.75;user-select:none">MedCBT · Pro6.1</div>');
   }
   function addGuide() {
     const g = $('#v-guide'); if (!g || $('#gdP52')) return;
@@ -7951,7 +7962,10 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
      ===================================================================== */
   const VDB = new Promise((res, rej) => { const r = indexedDB.open('medcbt-viva', 1); r.onupgradeneeded = () => { r.result.createObjectStore('cards', { keyPath: 'id' }); r.result.createObjectStore('log', { keyPath: 'id' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const vtx = async (st, mode, fn) => { const d = await VDB; return new Promise((res, rej) => { const t = d.transaction(st, mode), rq = fn(t.objectStore(st)); t.oncomplete = () => res(rq && rq.result); t.onerror = () => rej(t.error); }); };
-  const V = { cards: [], log: [], ready: false, tab: 'practice', sess: null, gen: [], busy: false };
+  const V = { cards: [], log: [], ready: false, tab: 'practice', sess: null, gen: [], busy: false, aiRec: null };
+  const VIVA_ACTIVE_KEY='medcbt_viva_active_v1';
+  function saveVivaProgress(){ try { if(V.sess) { const snap={...V.sess,t:0,recordings:[]}; localStorage.setItem(VIVA_ACTIVE_KEY,JSON.stringify(snap)); } else localStorage.removeItem(VIVA_ACTIVE_KEY); } catch(e) {} }
+  try { const saved=localStorage.getItem(VIVA_ACTIVE_KEY); if(saved) { const snap=JSON.parse(saved); if(snap && Array.isArray(snap.list) && snap.list.length && snap.i<snap.list.length) { V.sess={...snap,t:0,recordings:[]}; if(V.sess.stage==='ai' && V.sess.rounds?.length && V.sess.rounds[V.sess.rounds.length-1].busy) { const interrupted=V.sess.rounds[V.sess.rounds.length-1]; interrupted.busy=false; interrupted.err='The page was closed while the examiner was marking. Your answer is retained. Retry the AI assessment or mark it yourself.'; } V.sess.paused=true; } } } catch(e) { localStorage.removeItem(VIVA_ACTIVE_KEY); }
   VDB.then(() => Promise.all([vtx('cards', 'readonly', (o) => o.getAll()), vtx('log', 'readonly', (o) => o.getAll())])).then(([c, l]) => { V.cards = c || []; V.log = (l || []).sort((a, b) => b.date - a.date); V.ready = true; if (inViva()) renderViva(); }).catch(() => { V.ready = true; });
   const inViva = () => typeof activeView !== 'undefined' && activeView === 'viva';
   const vput = async (c) => { await vtx('cards', 'readwrite', (o) => o.put(c)); const i = V.cards.findIndex((x) => x.id === c.id); if (i < 0) V.cards.push(c); else V.cards[i] = c; };
@@ -8043,47 +8057,60 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
   function renderViva() {
     const b = q$('#vvBody'); if (!b) return; if (V.sess) return renderSess();
     const due = V.cards.filter(isDue).length, last = V.log[0];
-    const tabs = [['practice', 'Practise'], ['cards', `Cards (${V.cards.length})`], ['add', 'Add cards']].map(([k, l]) => `<button class="btn ${V.tab === k ? 'btn-primary' : ''}" onclick="viva.tab('${k}')">${l}</button>`).join('');
-    b.innerHTML = `<div class="vv-tabs">${tabs}</div>` + (V.tab === 'cards' ? vCards() : V.tab === 'add' ? vAdd() : vSetup(due, last));
+    const tabs = [['practice', 'New Viva'], ['history', 'History'], ['performance', 'Performance'], ['recommendations', 'AI Recommendations'], ['cards', `Question Bank (${V.cards.length})`], ['add', 'Add Questions']].map(([k, l]) => `<button class="btn ${V.tab === k ? 'btn-primary' : ''}" onclick="viva.tab('${k}')">${l}</button>`).join('');
+    let page = V.tab === 'cards' ? vCards() : V.tab === 'add' ? vAdd() : V.tab === 'history' ? vHistory() : V.tab === 'performance' ? vPerformance() : V.tab === 'recommendations' ? vRecommendations() : vSetup(due, last);
+    b.innerHTML = `<div class="vv-tabs">${tabs}</div>${page}`;
     if (V.tab === 'cards') vList();
     if (V.tab === 'practice') vvLoadLibrary();
   }
   function vSetup(due, last) {
     const courses = [...new Set((AppState.courses || []).map((c) => c.name).concat(V.cards.map((c) => c.course), (AppState.questions || []).map((q) => q.course)).filter(Boolean))].sort();
-    const speech = 'speechSynthesis' in window, rec = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-    const cardCount = V.cards.length;
-    return `<div class="p53-plan"><div><b>${cardCount}</b><span>saved viva questions</span></div><div><b>${due}</b><span>due for review</span></div><div><b>${last ? last.avg + '%' : '–'}</b><span>${last ? 'last viva score' : 'no viva sessions yet'}</span></div></div>
-      <div class="card" style="border:1px solid var(--primary);background:linear-gradient(145deg,var(--surface),var(--surface-2))">
-        <div class="flex-row" style="justify-content:space-between;align-items:center"><div><span class="badge badge-accent">SMART VOICE EXAM</span><h3 class="card-title" style="margin-top:8px">Build your viva session</h3><p class="text-sm text-muted">Choose from your actual Courses & Topics library. The examiner adapts to your answers and performance.</p></div><div style="font-size:34px">🎙️</div></div>
-        <div class="p53-row" style="margin-top:14px">
-          <div style="flex:1 1 240px"><label class="lbl">1. Course</label><select id="vvCourse" class="input" onchange="viva.topics()"><option value="">Choose a course…</option>${courses.map((c) => `<option>${esc(c)}</option>`).join('')}</select></div>
-          <div style="flex:1 1 240px"><label class="lbl">2. Topic</label><select id="vvTopic" class="input" disabled><option value="">Choose a course first</option></select><small class="text-muted">Topics are loaded from Courses & Topics. Choose All topics for a full-course viva.</small></div>
+    const speech = 'speechSynthesis' in window, rec = !!(window.SpeechRecognition || window.webkitSpeechRecognition), mediaRec = !!(window.MediaRecorder && navigator.mediaDevices?.getUserMedia);
+    const cardCount = V.cards.length, avg = V.log.length ? Math.round(V.log.reduce((a,x)=>a+(x.avg||0),0)/V.log.length) : null;
+    return `<div class="vv-welcome"><div><span class="badge badge-accent">MEDCBT · ORAL EXAMINATION</span><h3 class="card-title" style="font-size:24px;margin:10px 0 5px">Viva Voce</h3><p class="text-sm text-muted">A focused medical-school viva. Choose your course, set the scope, and face your examiner.</p></div><div class="vv-stats"><div><b>${V.log.length}</b><span>Sessions</span></div><div><b>${avg === null ? '–' : avg+'%'}</b><span>Average</span></div><div><b>${due}</b><span>Cards due</span></div></div></div>
+      <div class="card vv-config"><div class="flex-row" style="justify-content:space-between;align-items:center;gap:12px"><div><h3 class="card-title">Set up your examination</h3><p class="text-sm text-muted">Course is required. Topic and study materials are optional.</p></div><span style="font-size:30px">🎙️</span></div>
+        <div class="vv-section"><h4>01 · Subject and scope</h4><div class="p53-row"><div style="flex:1 1 240px"><label class="lbl">Course <span style="color:var(--danger)">*</span></label><select id="vvCourse" class="input"><option value="">Select a course…</option>${courses.map((c) => `<option>${esc(c)}</option>`).join('')}</select><small class="text-muted">Choose the medical discipline you want to be examined on.</small></div><div style="flex:1 1 280px"><label class="lbl">Topic / instructions <span class="text-muted">(optional)</span></label><textarea id="vvTopic" class="input" rows="2" placeholder="Leave blank for a general viva in the selected course. Or specify topics, concepts or instructions…"></textarea><small class="text-muted">You can enter one topic, several topics, or a custom examination focus.</small></div></div></div>
+        <div class="vv-section"><h4>02 · Examiner personality</h4><div class="vv-personalities">${[['adaptive','Adaptive Examiner','Starts formally, adjusts probing to your answers.','Recommended'],['strict','Strict Examiner','Formal, precise and demanding.',''],['friendly','Friendly Tutor','Patient, supportive and explanatory.',''],['socratic','Socratic Examiner','Guides you through reasoning with progressive questions.',''],['rapid','Rapid-fire Examiner','Short, successive questions testing recall.',''],['clinical','Clinical Examiner','Uses clinical scenarios and applied reasoning.',''],['mixed','Mixed Examiner','Blends formal probing, Socratic reasoning, rapid recall and clinical application as the examination develops.','Flexible blend']].map(([v,n,d,b])=>`<label class="vv-personality"><input type="radio" name="vvStyle" value="${v}" ${v==='adaptive'?'checked':''}><span><b>${n}</b><small>${d}</small>${b?`<em>${b}</em>`:''}</span></label>`).join('')}</div><small class="text-muted">Personality changes the examiner's style, not the academic marking standard.</small></div>
+        <div class="vv-section"><h4>03 · Examination settings</h4><div class="p53-row"><div><label class="lbl">Difficulty</label><select id="vvDifficulty" class="input"><option value="easy">Easy</option><option value="moderate" selected>Moderate</option><option value="hard">Hard</option><option value="advanced">Advanced</option></select></div><div><label class="lbl">Examination style</label><select id="vvExamStyle" class="input"><option value="general university viva">General university viva</option><option value="topic-focused viva" selected>Topic-focused viva</option><option value="comprehensive course examination">Comprehensive examination</option><option value="clinical application viva">Clinical application</option></select></div><div><label class="lbl">Number of questions</label><select id="vvN" class="input"><option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option></select></div><div><label class="lbl">Time per question</label><select id="vvPerQuestion" class="input"><option value="30">30 seconds</option><option value="60" selected>1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></div><div><label class="lbl">Overall time</label><select id="vvDuration" class="input"><option value="0">No overall limit</option><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div></div><div class="flex-row" style="gap:18px;flex-wrap:wrap;margin-top:12px"><label class="text-sm"><input type="checkbox" id="vvFollow" checked> Intelligent follow-up questions</label><label class="text-sm"><input type="checkbox" id="vvFeedback" checked> AI assessment and corrections</label></div><div class="p53-row" style="margin-top:12px"><div><label class="lbl">Feedback timing</label><select id="vvFeedbackTiming" class="input"><option value="each" selected>After each answer</option><option value="end">At the end of the viva</option><option value="both">After each answer and at the end</option></select></div></div></div>
+        <div class="vv-section"><h4>04 · Study material <span class="text-muted">(optional)</span></h4><label class="lbl">Use material from your Study Library</label><select id="vvMaterialMode" class="input" onchange="viva.materialMode()"><option value="none" selected>Use medical knowledge only</option><option value="library">Use selected materials as the main source</option><option value="both">Use materials + medical knowledge</option></select><div id="vvLibraryPicker" style="display:none;margin-top:12px"><div class="flex-row" style="justify-content:space-between;align-items:center"><b>Select study materials</b><button type="button" class="btn btn-xs" onclick="viva.refreshLibrary()">↻ Refresh</button></div><div id="vvLibraryFiles" class="text-sm text-muted">Loading your Study Library…</div></div><p class="text-sm text-muted" style="margin-top:8px">The selected course always defines the discipline. Materials guide the questions within that course.</p></div>
+        <div class="vv-section"><h4>05 · Answer and audio</h4>
+          <div class="p53-row"><div><label class="lbl">Answer mode</label><select id="vvAnswerMode" class="input"><option value="typed">Typed answers</option><option value="voice" selected>Spoken answers</option></select></div><div><label class="lbl">Question presentation</label><select id="vvQuestionAudio" class="input"><option value="both" selected>Text and spoken audio</option><option value="text">Text only</option><option value="audio">Spoken audio only</option></select></div></div>
+          <div class="p53-row" style="margin-top:12px"><div><label class="lbl">Voice type</label><select id="vvVoiceType" class="input"><option value="any">Any available voice</option><option value="female">Female-sounding (if identifiable)</option><option value="male">Male-sounding (if identifiable)</option></select></div><div style="flex:1 1 250px"><label class="lbl">Examiner voice</label><select id="vvVoice" class="input"><option value="">Device default</option>${speech ? speechSynthesis.getVoices().map(v=>`<option value="${esc(v.name)}">${esc(v.name)} · ${esc(v.lang)}</option>`).join('') : ''}</select></div><div><label class="lbl">Accent / language</label><select id="vvAccent" class="input"><option value="en-GB">British English</option><option value="en-US">American English</option><option value="en-NG">Nigerian English (if available)</option><option value="en-AU">Australian English</option></select></div></div>
+          <div class="p53-row" style="margin-top:12px"><div style="flex:1 1 180px"><label class="lbl">Speaking speed: <b id="vvRateValue">1.0×</b></label><input id="vvRate" type="range" min="0.6" max="1.6" step="0.1" value="1" class="input" oninput="document.getElementById('vvRateValue').textContent=Number(this.value).toFixed(1)+'×'"></div><div style="flex:1 1 180px"><label class="lbl">Voice volume: <b id="vvVolumeValue">100%</b></label><input id="vvVolume" type="range" min="0" max="1" step="0.05" value="1" class="input" oninput="document.getElementById('vvVolumeValue').textContent=Math.round(Number(this.value)*100)+'%'"></div></div>
+          <div class="flex-row" style="gap:10px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn" onclick="viva.previewVoice()" ${speech?'':'disabled'}>▶ Preview selected voice</button><label class="text-sm"><input type="checkbox" id="vvSpeak" ${speech?'checked':'disabled'}> Automatically read each question aloud</label></div>
+          <div class="vv-section" style="margin-top:14px;padding:12px;background:var(--surface-2);border-radius:12px"><h4 style="margin-top:0">Privacy and saving</h4><div class="flex-row" style="gap:14px;flex-wrap:wrap"><label class="text-sm"><input type="checkbox" id="vvSaveTranscript" checked> Save answer transcripts</label><label class="text-sm"><input type="checkbox" id="vvSaveRecording" ${mediaRec?'':'disabled'}> Save voice recordings (off by default)</label></div><small class="text-muted" style="display:block;margin-top:8px">${mediaRec?'Recording requires microphone permission and starts only when you press the recording button during a viva.':'This browser does not support in-session audio recording.'} Speech-to-text and saved transcripts are separate choices. You can use spoken answers without saving a recording.</small></div>
+          <p class="text-sm text-muted" style="margin-top:8px">Available voices and accents depend on your device/browser. Speech recognition may require internet. AI question generation and marking use your configured Gemini service and require internet.</p>
         </div>
-        <div class="p53-row" style="margin-top:10px">
-          <div><label class="lbl">3. Exam duration</label><select id="vvDuration" class="input"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15" selected>15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></div>
-          <div><label class="lbl">Question target</label><select id="vvN" class="input"><option value="5">5 questions</option><option value="10" selected>10 questions</option><option value="15">15 questions</option><option value="20">20 questions</option><option value="999">As many as time allows</option></select></div>
-          <div><label class="lbl">Difficulty</label><select id="vvDifficulty" class="input"><option value="adaptive" selected>Adaptive (follows my level)</option><option value="easy">Foundational</option><option value="standard">Standard medical school</option><option value="hard">Challenging / distinction</option></select></div>
-        </div>
-        <div class="p53-row" style="margin-top:10px">
-          <div><label class="lbl">Examiner style</label><select id="vvStyle" class="input"><option value="realistic">Realistic university examiner</option><option value="strict">Strict examiner</option><option value="teaching">Teaching examiner</option><option value="clinical">Clinical / applied examiner</option></select></div>
-          <div><label class="lbl">Question source</label><select id="vvSource" class="input"><option value="smart" selected>Smart mix: weak + due + new</option><option value="weak">Weak topics first</option><option value="new">New questions first</option><option value="bank">Saved viva cards only</option><option value="ai">Generate fresh AI questions</option></select></div>
-        </div>
-      </div>
-      <div class="card" id="vvSourceCard"><div class="flex-row" style="justify-content:space-between;align-items:center"><div><h3 class="card-title">📚 Examination source</h3><p class="text-sm text-muted">Choose whether the examiner should use your own Study Library materials.</p></div><span class="badge badge-accent">Your control</span></div>
-        <label class="lbl" for="vvMaterialMode">Where should the examiner get its knowledge?</label>
-        <select id="vvMaterialMode" class="input" onchange="viva.materialMode()"><option value="none" selected>AI knowledge only</option><option value="library">Use selected Study Library materials</option><option value="both">Study Library + AI knowledge</option></select>
-        <div id="vvLibraryPicker" style="display:none;margin-top:12px"><div class="flex-row" style="justify-content:space-between;align-items:center"><b>Select the materials for this viva</b><button type="button" class="btn btn-xs" onclick="viva.refreshLibrary()">↻ Refresh library</button></div><div id="vvLibraryFiles" class="text-sm text-muted">Loading your Study Library…</div><p class="text-sm text-muted" style="margin-top:8px">Only the files you tick here will be used. For PDF and PowerPoint files, readable text is extracted. Scanned PDFs and images may require OCR support.</p></div>
-        <div class="text-sm text-muted" style="margin-top:10px">When Study Library is selected, generated questions and AI marking will be grounded in the selected material. AI knowledge only will not read your library.</div></div>
-      <div class="card"><h3 class="card-title">🎧 Voice & answering</h3><div class="p53-row">
-        <div><label class="lbl">Answer mode</label><select id="vvAnswerMode" class="input"><option value="voice" selected>Voice: speak your answers</option><option value="typed">Type my answers</option><option value="hybrid">Voice + editable transcript</option></select></div>
-        <div><label class="lbl">Examiner voice</label><select id="vvVoice" class="input"><option value="default">Device's natural voice</option><option value="female">Female voice (if available)</option><option value="male">Male voice (if available)</option></select></div>
-      </div>
-      <div class="flex-row" style="flex-wrap:wrap;margin-top:10px"><label class="text-sm"><input type="checkbox" id="vvSpeak" ${speech ? 'checked' : 'disabled'}> Examiner reads questions aloud</label><label class="text-sm"><input type="checkbox" id="vvFollow" checked> Ask intelligent follow-up questions</label><label class="text-sm"><input type="checkbox" id="vvFeedback" checked> Give feedback after each answer</label></div>
-      <p class="text-sm text-muted" style="margin-top:8px">${rec ? 'Microphone dictation is supported in this browser. You will be able to review the transcript before submitting.' : 'This browser may not support microphone transcription. Typed answers and spoken question playback remain available.'} AI marking and fresh AI question generation require internet and your Gemini key.</p></div>
-      <div class="card"><h3 class="card-title">🧠 How Smart Viva works</h3><div class="p53-row"><div><b>Finds your weak areas</b><p class="text-sm text-muted">Uses previous scores, missed key points and overdue cards.</p></div><div><b>Adjusts difficulty</b><p class="text-sm text-muted">Probes deeper when you answer well and rebuilds fundamentals when you struggle.</p></div><div><b>Tracks mastery</b><p class="text-sm text-muted">Stores course and topic performance for future revision.</p></div></div><button class="btn btn-primary" id="vvStartBtn" onclick="viva.start()">🎙️ Start Viva Voce</button><div id="vvStartMsg" class="text-sm text-muted" style="margin-top:8px">Select a course and topic to begin.</div></div>`;
+        <div class="vv-start-row"><div><b>Ready when you are.</b><small>Select a course to unlock your viva. The topic and materials can be left blank.</small><div id="vvStartMsg" class="text-sm text-muted" style="margin-top:6px"></div></div><button class="btn btn-primary" id="vvStartBtn" onclick="viva.start()">Start Viva <span aria-hidden="true">→</span></button></div>
+      </div>`;
+  }
+  function vHistory() {
+    return `<div class="card"><h3 class="card-title">Viva History</h3><p class="text-sm text-muted">Your completed sessions on this device.</p>${V.log.length ? V.log.map(x=>`<div class="p53-q"><div class="flex-row" style="justify-content:space-between"><b>${new Date(x.date).toLocaleString()}</b><span class="vv-pill ${x.avg>=70?'ok':x.avg>=50?'mid':'low'}">${x.avg}%</span></div><small class="text-muted">${x.n} questions · ${esc(x.course||'Course not recorded')} · ${esc(x.personality||'Examiner')} · ${esc(x.answerMode||'')}</small>${x.results?.length?`<details><summary>View session feedback</summary>${x.results.map(r=>`<div class="p53-q"><b>${esc(r.q)}</b><p class="text-sm">Score: ${r.pct}% · ${esc(r.answer||'')}</p>${r.feedback?`<p class="text-sm">${esc(r.feedback)}</p>`:''}</div>`).join('')}</details>`:''}${x.recording?`<audio controls style="width:100%;margin-top:8px" src="${URL.createObjectURL(x.recording)}"></audio>`:''}<button class="btn btn-xs" onclick="viva.deleteSession('${x.id}')">Delete session</button></div>`).join('') : '<p class="text-sm text-muted">No completed viva sessions yet. Your results will appear here.</p>'}</div>`;
+  }
+  function vPerformance() {
+    const count=V.log.length, avg=count?Math.round(V.log.reduce((a,x)=>a+(x.avg||0),0)/count):0, best=count?Math.max(...V.log.map(x=>x.avg||0)):0;
+    return `<div class="card"><h3 class="card-title">Performance</h3><p class="text-sm text-muted">A snapshot based on your saved viva sessions.</p><div class="p53-plan"><div><b>${count}</b><span>Completed sessions</span></div><div><b>${count?avg+'%':'–'}</b><span>Average score</span></div><div><b>${count?best+'%':'–'}</b><span>Best score</span></div></div>${count?V.log.slice(0,8).map(x=>`<div class="p53-topic"><div>${new Date(x.date).toLocaleDateString()}</div><div class="p53-bar"><i style="width:${Math.max(0,Math.min(100,x.avg||0))}%"></i></div><b>${x.avg||0}%</b></div>`).join(''):'<p class="text-sm text-muted">Complete a few sessions to build your performance trend.</p>'}</div>`;
+  }
+  function vRecommendations() {
+    const weak=V.cards.filter(c=>c.st&&c.st.n>=2&&(c.st.last||0)<60).sort((a,b)=>(a.st.last||0)-(b.st.last||0)).slice(0,8);
+    const ai=V.aiRec;
+    return `<div class="card"><div class="flex-row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><h3 class="card-title">AI Recommendations</h3><p class="text-sm text-muted">Analyse your saved viva results to identify repeated gaps and plan the next examination.</p></div><button class="btn btn-primary" onclick="viva.aiRecommendations()" ${V.busy?'disabled':''}>${V.busy?'Analysing…':'Analyse my Viva history'}</button></div>${ai?`<div class="vv-model" style="margin-top:14px"><b>AI review</b><p>${esc(ai.summary||'')}</p>${(ai.priorities||[]).map(x=>`<div class="p53-q"><b>${esc(x.topic||'Revision priority')} · ${esc(x.course||'')}</b><p>${esc(x.evidence||'')}</p><p><b>Suggested action:</b> ${esc(x.action||'')}</p></div>`).join('')}<p><b>Suggested next Viva:</b> ${esc(ai.nextViva||'')}</p></div>`:''}${weak.length?`<p class="text-sm" style="margin-top:14px"><b>Repeated low-scoring cards</b></p>${weak.map(c=>`<div class="p53-q"><b>${esc(c.topic)}</b><small class="text-muted">${esc(c.course)} · ${c.st.last}% on last attempt · ${c.st.n} attempts</small></div>`).join('')}`:'<p class="text-sm text-muted" style="margin-top:14px">No reliable repeated weak-area pattern yet. Complete more viva questions to build useful evidence.</p>'}</div>`;
+  }
+  async function aiRecommendations() {
+    if (!V.log.length) return toast('Complete at least one Viva session before requesting recommendations.');
+    if (!needAI()) return;
+    V.busy=true; V.tab='recommendations'; renderViva();
+    const history=V.log.slice(0,20).map(x=>({course:x.course,topic:x.topic,score:x.avg,personality:x.personality,results:(x.results||[]).map(r=>({question:r.q,score:r.pct,feedback:r.feedback,missed:r.missed||[]}))}));
+    try {
+      const prompt=`You are a careful medical-learning coach. Analyse ONLY this student's saved viva history. Do not infer a weakness from one isolated answer; prioritise patterns supported by repeated attempts or multiple related answers. Identify recurring omissions, misconceptions and topics needing revision. Recommend a focused next viva and practical revision actions. Do not invent evidence. Return ONLY JSON: {"summary":"brief overview","priorities":[{"course":"course","topic":"topic","evidence":"specific pattern from the supplied records","action":"concrete revision action"}],"nextViva":"one suggested next viva focus"}. If the history is too limited, say so and recommend collecting more evidence.
+HISTORY:
+${JSON.stringify(history)}`;
+      V.aiRec=jsonObj(await gem(prompt));
+    } catch(e) { toast('AI recommendations could not be generated: '+(e.message||e)); }
+    finally { V.busy=false; renderViva(); }
   }
   function pickCards() {
-    const course = q$('#vvCourse')?.value || '', topic = q$('#vvTopic')?.value || 'ALL', n = +q$('#vvN').value, ord = q$('#vvSource').value;
+    const course = q$('#vvCourse')?.value || '', topic = (q$('#vvTopic')?.value || '').trim() || 'ALL', n = +q$('#vvN').value, ord = 'ai';
     let L = V.cards.filter((c) => c.course === course && (topic === 'ALL' || c.topic === topic));
     if (ord === 'new') L = L.filter((c) => !c.sr);
     if (ord === 'weak') L.sort((a,b) => (a.st.last ?? 0) - (b.st.last ?? 0));
@@ -8100,9 +8127,9 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
     if (!t.length) el.innerHTML = '<option value="ALL">All topics (AI can generate from the course)</option>';
   }
   async function vStart() {
-    const course = q$('#vvCourse')?.value || '', topic = q$('#vvTopic')?.value || '';
-    if (!course) return toast('Choose a course first.'); if (!topic) return toast('Choose a topic or All topics.');
-    const mode = 'ai', source = q$('#vvSource').value, target = +q$('#vvN').value;
+    const course = q$('#vvCourse')?.value || '', topic = (q$('#vvTopic')?.value || '').trim() || 'ALL';
+    if (!course) { const msg=q$('#vvStartMsg'); if(msg) msg.textContent='Please select a course before starting.'; q$('#vvCourse')?.focus(); return; }
+    const mode = 'ai', source = 'ai', target = +q$('#vvN').value;
     const msg = q$('#vvStartMsg'), btn = q$('#vvStartBtn');
     let material = {mode:'none',text:'',names:[]};
     try { material = await vvGetSelectedSource(); } catch(e) { if (msg) msg.textContent = e.message || String(e); return; }
@@ -8114,9 +8141,9 @@ ${part.map((q, k) => `${k + 1}) ${q.q}\n${q.o.map((o, j) => LET[j] + '. ' + o).j
       try {
         const topicLabel = topic === 'ALL' ? 'the complete course, covering its listed topics' : topic;
         const n = Math.max(5, Math.min(target === 999 ? 10 : target, 20));
-        const style = q$('#vvStyle').value, difficulty = q$('#vvDifficulty').value;
+        const style = document.querySelector('input[name="vvStyle"]:checked')?.value || 'adaptive', difficulty = q$('#vvDifficulty').value, examStyle = q$('#vvExamStyle')?.value || 'topic-focused viva';
         const sourceRule = material.mode === 'library' ? 'STRICT SOURCE MODE: Use ONLY the supplied Study Library material. Do not add outside facts. If the material does not support enough questions, return only the questions it supports.' : material.mode === 'both' ? 'Use the Study Library material as the primary course source. You may use established medical knowledge to clarify and extend it, but do not contradict the supplied material. Clearly keep questions relevant to the selected topic.' : 'Use established medical-school knowledge.';
-        const prompt = `Create ${n} high-quality medical-school viva voce questions for the course "${course}" on "${topicLabel}". Difficulty: ${difficulty}. Examiner style: ${style}. ${sourceRule} Build a progressive oral examination: begin with core concepts, then test explanation, mechanisms/relations, applied or clinical reasoning where relevant. Avoid duplicating questions. For every question return q, t (topic), pts (4-7 assessable marking points), model (concise accurate answer), fu (1-2 probing follow-ups). Return ONLY a JSON array.
+        const prompt = `Create ${n} high-quality medical-school viva voce questions for the course "${course}" on "${topicLabel}". Examination style: ${examStyle}. Difficulty: ${difficulty}. Examiner personality: ${style}. If Mixed Examiner is selected, blend formal probing, Socratic reasoning, concise rapid-fire checks and clinical application naturally. Personality affects delivery only, never the marking rubric. ${sourceRule} Build a progressive oral examination: begin with core concepts, then test explanation, mechanisms/relations, applied or clinical reasoning where relevant. Avoid duplicating questions. For every question return q, t (topic), pts (4-7 assessable marking points), model (concise accurate answer), fu (1-2 probing follow-ups). Return ONLY a JSON array.
 
 STUDY LIBRARY MATERIALS:
 ${material.text || '(No personal material selected)'}`;
@@ -8130,39 +8157,36 @@ ${material.text || '(No personal material selected)'}`;
     if (!list.length) { if (msg) msg.textContent = 'No saved viva cards match this course and topic. Choose Smart mix or Generate fresh AI questions.'; if (btn) btn.disabled = false; return; }
     const rec = !!(window.SpeechRecognition || window.webkitSpeechRecognition), answerMode = q$('#vvAnswerMode').value;
     const duration = +q$('#vvDuration').value * 60;
-    V.sess = { list: list.slice(0, target === 999 ? list.length : target), sourceMode: material.mode, sourceNames: material.names, sourceContext: material.text, i: 0, mode: 'ai', secs: Math.max(30, Math.floor(duration / Math.max(1, list.length))), duration, deadline: Date.now() + duration * 1000, answerMode, speak: q$('#vvSpeak').checked && 'speechSynthesis' in window, dict: answerMode !== 'typed' && rec, follow: q$('#vvFollow').checked, feedback: q$('#vvFeedback').checked, style: q$('#vvStyle').value, difficulty: q$('#vvDifficulty').value, voice: q$('#vvVoice').value, res: [], stage: 'ask', ans: '', rounds: [], ticks: [], t: 0 };
+    V.sess = { list: list.slice(0, target), course, topic: topic === 'ALL' ? 'General course viva' : topic, sourceMode: material.mode, sourceNames: material.names, sourceContext: material.text, i: 0, mode: 'ai', secs: +q$('#vvPerQuestion').value || 60, duration, deadline: duration ? Date.now() + duration * 1000 : 0, answerMode, speak: (q$('#vvQuestionAudio')?.value !== 'text' && (q$('#vvSpeak').checked || q$('#vvQuestionAudio')?.value === 'audio')) && 'speechSynthesis' in window, dict: answerMode !== 'typed' && rec, follow: q$('#vvFollow').checked, feedback: q$('#vvFeedback').checked, feedbackTiming: q$('#vvFeedbackTiming')?.value || 'each', questionAudio: q$('#vvQuestionAudio')?.value || 'both', voice: q$('#vvVoice')?.value || '', voiceType:q$('#vvVoiceType')?.value||'any', accent: q$('#vvAccent')?.value || 'en-GB', rate: +(q$('#vvRate')?.value || 1), volume: +(q$('#vvVolume')?.value || 1), saveTranscript: !!q$('#vvSaveTranscript')?.checked, saveRecording: !!q$('#vvSaveRecording')?.checked, recordings: [], style: document.querySelector('input[name="vvStyle"]:checked')?.value || 'adaptive', difficulty: q$('#vvDifficulty').value, res: [], stage: 'ask', ans: '', rounds: [], ticks: [], t: 0 };
     if (btn) btn.disabled = false; renderSess();
   }
   const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  function stopTimer() { if (V.sess) { clearInterval(V.sess.t); V.sess.t = 0; } if (REC) try { REC.stop(); } catch (e) {} if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  function stopTimer() { if (V.sess) { clearInterval(V.sess.t); V.sess.t = 0; } stopDictation(); if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .2; o.start(); setTimeout(() => { o.stop(); a.close(); }, 450); navigator.vibrate && navigator.vibrate(300); } catch (e) {} }
   function renderSess() {
     const S = V.sess, b = q$('#vvBody'); if (!S || !b) return;
-    if (S.i >= S.list.length) return renderEnd();
+    saveVivaProgress();
+    if (S.paused) { b.innerHTML = `<div class="card"><h3 class="card-title">Viva paused</h3><p class="text-sm text-muted">Your current conversation and submitted answers are saved on this device. Continue when you are ready.</p><div class="flex-row"><button class="btn btn-primary" onclick="viva.resume()">Continue Viva →</button><button class="btn" onclick="viva.quit()">End session</button></div></div>`; return; }
+    if (S.i >= S.list.length || S.examExpired) return renderEnd();
     const c = S.list[S.i], pct = Math.round((S.i / S.list.length) * 100);
-    const head = `<div class="card" style="padding:14px 18px"><div class="flex-row" style="justify-content:space-between"><b>Question ${S.i + 1} of ${S.list.length}</b><span id="vvTimer" class="vv-timer"></span><button class="btn btn-xs" onclick="viva.quit()">End viva</button></div><div class="progress-track" style="margin-top:8px"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
-    const qcard = `<div class="vv-q"><div class="vv-who">Examiner</div><div class="vv-text">${esc(c.q)}</div><div class="text-sm" style="opacity:.75;margin-top:8px">${esc(c.course)} · ${esc(c.topic)}</div></div>`;
-    let body = '';
+    const personality = ({adaptive:'Adaptive examiner',strict:'Strict examiner',friendly:'Friendly tutor',socratic:'Socratic examiner',rapid:'Rapid-fire examiner',clinical:'Clinical examiner',mixed:'Mixed examiner'})[S.style] || 'AI examiner';
+    const head = `<div class="vv-chat-top"><div class="vv-chat-topline"><div><b>${esc(S.course || c.course || 'Medical Viva')}</b><small>${esc(personality)} · ${esc(c.topic || 'General examination')}</small></div><div class="vv-chat-tools"><span id="vvTimer" class="vv-timer"></span><button class="btn btn-xs" onclick="viva.pause()">Pause</button><button class="btn btn-xs" onclick="viva.quit()">End</button></div></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div><small class="vv-chat-progress">Question ${S.i + 1} of ${S.list.length}</small></div>`;
+    const prior = (S.res || []).map((r, idx) => `<div class="vv-chat-row vv-chat-examiner"><div class="vv-chat-avatar">E</div><div class="vv-chat-bubble"><small>Examiner · Question ${idx+1}</small><div>${esc(r.q || '')}</div></div></div>${r.answer ? `<div class="vv-chat-row vv-chat-student"><div class="vv-chat-bubble"><small>You</small><div>${esc(r.answer)}</div></div><div class="vv-chat-avatar vv-chat-you">Y</div></div>` : ''}`).join('');
+    const question = `<div class="vv-chat-row vv-chat-examiner"><div class="vv-chat-avatar">E</div><div class="vv-chat-bubble"><small>Examiner · Question ${S.i+1}</small><div>${S.questionAudio !== 'audio' ? esc(c.q) : 'The examiner is asking the question aloud. Use the audio controls if needed.'}</div><div class="vv-chat-meta">${esc(c.course || S.course || '')}${c.topic ? ' · '+esc(c.topic) : ''}</div>${'speechSynthesis' in window ? `<button class="vv-chat-read" onclick="viva.say()">🔊 Read question</button>` : ''}</div></div>`;
+    let current = '';
     if (S.stage === 'ask') {
-      body = `<div class="card"><label class="lbl">${S.answerMode === 'typed' ? 'Type your answer' : 'Speak your answer. Review the transcript before submitting.'}</label><textarea id="vvAns" rows="5" placeholder="Your answer or live voice transcript…" oninput="viva.ans(this.value)">${esc(S.ans)}</textarea>
-        <div class="flex-row" style="flex-wrap:wrap;margin-top:10px">${S.dict ? `<button class="btn btn-primary" id="vvMic" onclick="viva.dictate()">🎙️ Start speaking</button>` : ''}${'speechSynthesis' in window ? `<button class="btn" onclick="viva.say()">🔊 Read question</button>` : ''}
-        ${S.mode === 'ai' ? `<button class="btn btn-primary" onclick="viva.submit()">Submit to examiner</button><button class="btn" onclick="viva.reveal()">Mark myself instead</button>` : `<button class="btn btn-primary" onclick="viva.reveal()">Show model answer and mark myself</button>`}<button class="btn btn-xs" onclick="viva.skip()">Skip</button></div></div>`;
+      current = `<div class="vv-chat-composer"><div class="vv-chat-input-wrap"><label class="lbl">${S.answerMode === 'typed' ? 'Your reply' : 'Your spoken answer'}</label><textarea id="vvAns" rows="3" placeholder="${S.answerMode === 'typed' ? 'Type your answer…' : 'Speak, or type your answer here…'}" oninput="viva.ans(this.value)">${esc(S.ans)}</textarea><div class="vv-chat-actions">${S.dict ? `<button class="btn" id="vvMic" onclick="viva.dictate()">🎙️ Speak</button>` : ''}${S.saveRecording ? `<button class="btn" id="vvRecord" onclick="viva.record()">⏺ Record</button><span id="vvRecordStatus" class="text-sm text-muted">Recording is off</span>` : ''}${S.mode === 'ai' && S.feedback ? `<button class="btn btn-primary" onclick="viva.submit()">Send answer ↑</button><button class="btn btn-xs" onclick="viva.reveal()">Self-mark</button>` : `<button class="btn btn-primary" onclick="viva.reveal()">Show answer & self-mark</button>`}<button class="btn btn-xs" onclick="viva.skip()">Skip</button></div></div></div>`;
     } else if (S.stage === 'mark') {
       const tk = S.ticks, rec = pctFromTicks(c, tk);
-      body = `<div class="card">${S.ans ? `<div class="text-sm text-muted" style="margin-bottom:8px"><b>Your answer:</b> ${esc(S.ans)}</div>` : ''}<h3 class="card-title">Tick the points you covered</h3>${c.pts.length ? c.pts.map((p, i) => `<label class="vv-pt"><input type="checkbox" ${tk[i] ? 'checked' : ''} onchange="viva.tick(${i},this.checked)"> <span>${esc(p)}</span></label>`).join('') : '<p class="text-muted text-sm">This card has no key points, so rate yourself below.</p>'}
-        <div id="vvScore" class="p53-msg">${c.pts.length ? `${tk.filter(Boolean).length} of ${c.pts.length} points · ${rec}%` : ''}</div>
-        ${c.model ? `<details open><summary><b>Model answer</b></summary><div class="vv-model">${esc(c.model).replace(/\n/g, '<br>')}</div></details>` : ''}
-        ${c.fu.length ? `<div class="vv-fu"><b>Examiner follow-ups to think about</b><ul>${c.fu.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}
-        <div class="text-sm text-muted" style="margin:10px 0 6px">How did it go? This sets when the card comes back.</div><div class="flex-row" id="vvRate" style="flex-wrap:wrap">${rateBtns(rec)}</div></div>`;
+      current = `${S.ans ? `<div class="vv-chat-row vv-chat-student"><div class="vv-chat-bubble"><small>You</small><div>${esc(S.ans)}</div></div><div class="vv-chat-avatar vv-chat-you">Y</div></div>` : ''}<div class="card vv-chat-feedback"><h3 class="card-title">Review your answer</h3>${c.pts.length ? c.pts.map((p, i) => `<label class="vv-pt"><input type="checkbox" ${tk[i] ? 'checked' : ''} onchange="viva.tick(${i},this.checked)"> <span>${esc(p)}</span></label>`).join('') : '<p class="text-muted text-sm">This card has no key points, so rate yourself below.</p>'}<div id="vvScore" class="p53-msg">${c.pts.length ? `${tk.filter(Boolean).length} of ${c.pts.length} points · ${rec}%` : ''}</div>${c.model ? `<details><summary><b>Model answer</b></summary><div class="vv-model">${esc(c.model).replace(/\n/g, '<br>')}</div></details>` : ''}${c.fu.length ? `<div class="vv-fu"><b>Examiner follow-ups to think about</b><ul>${c.fu.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></div>` : ''}<div class="text-sm text-muted" style="margin:10px 0 6px">How did it go?</div><div class="flex-row" id="vvRate" style="flex-wrap:wrap">${rateBtns(rec)}</div></div>`;
     } else {
       const A = S.rounds[S.rounds.length - 1];
-      body = `<div class="card"><div class="text-sm text-muted" style="margin-bottom:8px"><b>Your answer:</b> ${esc(A.ans)}</div>${A.busy ? '<div class="p53-msg">The examiner is marking your answer…</div>' : A.err ? `<div class="p53-msg err">${esc(A.err)}</div><div class="flex-row"><button class="btn" onclick="viva.submit(true)">Try again</button><button class="btn" onclick="viva.reveal()">Mark myself instead</button></div>` : `
-        <div class="flex-row" style="align-items:center;margin-bottom:8px"><span class="vv-pill ${A.score >= 7 ? 'ok' : A.score >= 4 ? 'mid' : 'low'}">${A.score}/10</span>${S.feedback ? `<span>${esc(A.feedback)}</span>` : ''}</div>
-        ${A.covered.length ? `<div class="vv-list ok"><b>Covered</b>${A.covered.map((x) => `<div>✓ ${esc(x)}</div>`).join('')}</div>` : ''}${A.missed.length ? `<div class="vv-list low"><b>Missed</b>${A.missed.map((x) => `<div>✗ ${esc(x)}</div>`).join('')}</div>` : ''}
-        ${c.model ? `<details><summary><b>Model answer</b></summary><div class="vv-model">${esc(c.model).replace(/\n/g, '<br>')}</div></details>` : ''}
-        ${A.followup && S.follow && S.rounds.length < 3 ? `<div class="vv-q" style="margin-top:12px"><div class="vv-who">Examiner follow-up</div><div class="vv-text">${esc(A.followup)}</div></div><textarea id="vvFu" rows="3" placeholder="Answer the follow-up…"></textarea><div class="flex-row" style="margin-top:8px"><button class="btn btn-primary" onclick="viva.followup()">Answer follow-up</button><button class="btn" onclick="viva.next()">Next question →</button></div>` : `<div class="flex-row" style="margin-top:12px"><button class="btn btn-primary" onclick="viva.next()">Next question →</button></div>`}`}</div>`;
+      if (!A.busy && !A.err && S.feedbackTiming === 'end') {
+        current = `${A.ans ? `<div class=\"vv-chat-row vv-chat-student\"><div class=\"vv-chat-bubble\"><small>You</small><div>${esc(A.isFu ? A.fuAns : A.ans)}</div></div><div class=\"vv-chat-avatar vv-chat-you\">Y</div></div>` : ''}<div class=\"vv-chat-row vv-chat-examiner\"><div class=\"vv-chat-avatar\">E</div><div class=\"vv-chat-bubble\"><small>Examiner</small><div>Answer received. I’ll provide the detailed assessment at the end of the viva.</div></div></div><div class=\"vv-chat-next\"><button class=\"btn btn-primary\" onclick=\"viva.next()\">Next question →</button></div>`;
+      } else current = `${A.ans ? `<div class="vv-chat-row vv-chat-student"><div class="vv-chat-bubble"><small>You</small><div>${esc(A.isFu ? A.fuAns : A.ans)}</div></div><div class="vv-chat-avatar vv-chat-you">Y</div></div>` : ''}${A.busy ? `<div class="vv-chat-row vv-chat-examiner"><div class="vv-chat-avatar">E</div><div class="vv-chat-bubble"><small>${A.isFu ? 'Examiner' : 'Examiner · Assessment'}</small><div class="vv-chat-thinking"><i></i><i></i><i></i> Reviewing your answer…</div></div></div>` : A.err ? `<div class="card"><div class="p53-msg err">${esc(A.err)}</div><div class="flex-row"><button class="btn" onclick="viva.submit(true)">Try again</button><button class="btn" onclick="viva.reveal()">Mark myself instead</button></div></div>` : `<div class="vv-chat-row vv-chat-examiner"><div class="vv-chat-avatar">E</div><div class="vv-chat-bubble vv-chat-ai-feedback"><small>Examiner feedback · ${A.score}/10</small><div>${esc(A.feedback || 'Your answer has been assessed.')}</div>${A.covered.length ? `<div class="vv-list ok"><b>Covered</b>${A.covered.map(x=>`<div>✓ ${esc(x)}</div>`).join('')}</div>` : ''}${A.missed.length ? `<div class="vv-list low"><b>To improve</b>${A.missed.map(x=>`<div>• ${esc(x)}</div>`).join('')}</div>` : ''}${c.model ? `<details><summary><b>Model answer</b></summary><div class="vv-model">${esc(c.model).replace(/\n/g, '<br>')}</div></details>` : ''}</div></div>${A.followup && S.follow && S.rounds.length < 3 ? `<div class="vv-chat-row vv-chat-examiner"><div class="vv-chat-avatar">E</div><div class="vv-chat-bubble"><small>Follow-up question</small><div>${esc(A.followup)}</div></div></div><div class="vv-chat-composer"><div class="vv-chat-input-wrap"><textarea id="vvFu" rows="2" placeholder="Reply to the follow-up…"></textarea><div class="vv-chat-actions"><button class="btn btn-primary" onclick="viva.followup()">Send reply ↑</button><button class="btn" onclick="viva.next()">Next question →</button></div></div></div>` : `<div class="vv-chat-next"><button class="btn btn-primary" onclick="viva.next()">Next question →</button></div>`}`}`;
     }
-    b.innerHTML = head + qcard + body;
+    b.innerHTML = head + `<div class="vv-chat-window">${prior}${question}${current}</div>`;
+    micUI(REC && MICTOK === (S.i + ':' + S.stage) ? MICST : 'off', REC && MICTOK === (S.i + ':' + S.stage) ? undefined : '');
     if (S.stage === 'ask') startTimer();
     if (S.stage === 'ask' && S.speak && !S.spoke) { S.spoke = true; say(); }
   }
@@ -8183,27 +8207,102 @@ ${material.text || '(No personal material selected)'}`;
     };
     tick(); S.t = setInterval(tick, 1000);
   }
-  function say() { const S = V.sess; if (!S || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(S.list[S.i].q); const voices = speechSynthesis.getVoices(); const chosen = voices.find(v => S.voice === 'female' ? /female|woman|zira|susan|samantha/i.test(v.name) : S.voice === 'male' ? /male|man|david|daniel/i.test(v.name) : /en-GB|en_NG|English/i.test(v.lang)); if (chosen) u.voice = chosen; speechSynthesis.speak(u); }
-  let REC = null;
+  function previewVoice() { if (!('speechSynthesis' in window)) return toast('Speech playback is unavailable in this browser.'); const u = new SpeechSynthesisUtterance('Good morning. Please explain the topic clearly and precisely.'); const name=q$('#vvVoice')?.value||'', accent=q$('#vvAccent')?.value||'en-GB', voices=speechSynthesis.getVoices(); const type=q$('#vvVoiceType')?.value||'any', matchType=v=>type==='any'||(type==='female'?/female|woman|zira|susan|samantha|victoria|karen|moira/i.test(v.name):/male|man|david|daniel|alex|fred|george/i.test(v.name)), chosen=voices.find(v=>v.name===name&&matchType(v))||voices.find(v=>v.lang===accent&&matchType(v))||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith(accent.slice(0,2).toLowerCase())&&matchType(v)); if(chosen)u.voice=chosen; u.lang=accent; u.rate=+(q$('#vvRate')?.value||1); u.volume=+(q$('#vvVolume')?.value||1); speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  function say() { const S = V.sess; if (!S || !('speechSynthesis' in window)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(S.list[S.i].q); const voices = speechSynthesis.getVoices(); const matchType=v=>S.voiceType==='any'||(S.voiceType==='female'?/female|woman|zira|susan|samantha|victoria|karen|moira/i.test(v.name):/male|man|david|daniel|alex|fred|george/i.test(v.name)), chosen = voices.find(v => S.voice && v.name === S.voice && matchType(v)) || voices.find(v => v.lang === S.accent && matchType(v)) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith((S.accent||'en-GB').slice(0,2).toLowerCase()) && matchType(v)); if (chosen) u.voice = chosen; u.rate = Math.max(0.6,Math.min(1.6,S.rate||1)); u.volume = Math.max(0,Math.min(1,S.volume??1)); speechSynthesis.speak(u); }
+  let REC = null, VREC = null, VRECSTREAM = null, VRECBUFFER = [];
+  async function record() {
+    const S=V.sess; if(!S || !S.saveRecording) return;
+    if(VREC && VREC.state==='recording') { VREC.stop(); return; }
+    if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('Audio recording is not supported by this browser.');
+    try {
+      VRECSTREAM = await navigator.mediaDevices.getUserMedia({audio:true}); VRECBUFFER=[];
+      VREC = new MediaRecorder(VRECSTREAM);
+      VREC.ondataavailable=e=>{if(e.data&&e.data.size)VRECBUFFER.push(e.data);};
+      VREC.onstop=()=>{ const blob=new Blob(VRECBUFFER,{type:VREC?.mimeType||'audio/webm'}); if(blob.size && V.sess===S) S.recordings=(S.recordings||[]).concat([blob]); if(VRECSTREAM)VRECSTREAM.getTracks().forEach(t=>t.stop()); VRECSTREAM=null; VREC=null; const btn=q$('#vvRecord'),status=q$('#vvRecordStatus'); if(btn)btn.textContent='⏺ Record another segment'; if(status)status.textContent='Recording saved for this session'; };
+      VREC.start(); const btn=q$('#vvRecord'),status=q$('#vvRecordStatus'); if(btn)btn.textContent='⏹ Stop recording'; if(status)status.textContent='Recording is active';
+    } catch(e) { toast('Microphone permission was not granted or recording failed: '+(e.message||e)); }
+  }
+  function stopVivaRecording() { return new Promise(resolve=>{ if(VREC && VREC.state==='recording') { const active=VREC; active.addEventListener('stop',()=>resolve(),{once:true}); try { active.stop(); } catch(e) { resolve(); } } else { if(VRECSTREAM) { VRECSTREAM.getTracks().forEach(t=>t.stop()); VRECSTREAM=null; } resolve(); } }); }
+  /* ---- Microphone (speech-to-text): one recogniser per question, with a visible listening indicator ---- */
+  let MICST = 'off', MICTOK = null;
+  (function(){ if (document.getElementById('vvMicCss')) return; const st = document.createElement('style'); st.id = 'vvMicCss';
+    st.textContent = '.vv-mic-on{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important;animation:vvMicPulse 1.3s ease-in-out infinite}@keyframes vvMicPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.55)}50%{box-shadow:0 0 0 8px rgba(192,57,43,0)}}.vv-mic-status{margin-left:10px;font-size:13px;color:var(--text-muted,#888)}.vv-mic-status.live{color:#c0392b;font-weight:600}';
+    document.head.appendChild(st); })();
+  function micUI(state, msg) {
+    MICST = state;
+    const b = q$('#vvMic'); if (!b) return;
+    const labels = { off: '\uD83C\uDF99\uFE0F Speak', starting: 'Starting microphone\u2026', on: '\u23F9 Stop listening', stopping: 'Finishing\u2026' };
+    b.textContent = labels[state] || labels.off;
+    b.classList.toggle('vv-mic-on', state === 'on' || state === 'starting');
+    b.setAttribute('aria-pressed', state === 'on' ? 'true' : 'false');
+    let st = q$('#vvMicStatus');
+    if (!st) { b.insertAdjacentHTML('afterend', '<span id="vvMicStatus" class="vv-mic-status" role="status" aria-live="polite"></span>'); st = q$('#vvMicStatus'); }
+    st.className = 'vv-mic-status' + (state === 'on' ? ' live' : '');
+    st.textContent = msg || (state === 'on' ? '\u25CF Listening\u2026 speak now' : state === 'starting' ? 'Waiting for the microphone\u2026' : state === 'stopping' ? 'Finishing your last words\u2026' : '');
+  }
+  /* soft = the person tapped Stop (let the last words arrive); otherwise hard = question changed, submitted, paused or left:
+     detach the recogniser so nothing it hears afterwards can reach another question, and free the button at once. */
+  function stopDictation(soft) {
+    const active = REC; if (!active) return;
+    if (soft === true) { active._wanted = false; micUI('stopping'); try { active.stop(); } catch (e) { REC = null; MICTOK = null; micUI('off'); } return; }
+    active._wanted = false;
+    active.onresult = active.onerror = active.onend = active.onstart = null;
+    REC = null; MICTOK = null;
+    try { if (active.abort) active.abort(); else active.stop(); } catch (e) {}
+    micUI('off');
+  }
   function dictate() {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return toast('Dictation is not supported in this browser.');
-    const btn = q$('#vvMic'); if (REC) { try { REC.stop(); } catch (e) {} return; }
-    REC = new SR(); REC.lang = 'en-GB'; REC.continuous = true; REC.interimResults = false;
-    REC.onresult = (e) => { let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript + ' '; const ta = q$('#vvAns'); if (ta) { ta.value = (ta.value + ' ' + t).trim(); V.sess.ans = ta.value; } };
-    REC.onend = () => { REC = null; const m = q$('#vvMic'); if (m) m.textContent = '🎤 Dictate'; };
-    REC.onerror = (e) => { toast('Dictation stopped: ' + e.error + (e.error === 'network' ? ' (it needs internet)' : '')); };
-    try { REC.start(); if (btn) btn.textContent = '⏹ Stop dictation'; } catch (e) { REC = null; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return toast('Speech-to-text is not supported in this browser. Open this Viva in the latest Chrome browser and try again.');
+    const S = V.sess; if (!S) return;
+    if (REC && MICST !== 'stopping') { stopDictation(true); return; }
+    if (REC) stopDictation();
+    const token = S.i + ':' + S.stage, instance = new SR();
+    REC = instance; MICTOK = token; instance._wanted = true; instance._quiet = 0; instance._fatal = false;
+    instance.lang = 'en-GB'; instance.continuous = true; instance.interimResults = true;
+    const mine = () => REC === instance && V.sess === S && (S.i + ':' + S.stage) === token;
+    instance.onstart = () => { if (mine()) micUI('on'); };
+    instance.onresult = (e) => {
+      if (!mine()) return;
+      let t = '', interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) { const tr = (e.results[i][0] && e.results[i][0].transcript) || ''; if (e.results[i].isFinal) t += tr + ' '; else interim += tr; }
+      const ta = q$('#vvAns');
+      if (ta && t.trim()) { ta.value = (ta.value + ' ' + t).trim(); S.ans = ta.value; instance._quiet = 0; clearTimeout(V._sv); V._sv = setTimeout(saveVivaProgress, 400); }
+      if (interim.trim()) { instance._quiet = 0; if (MICST === 'on') { const hear = interim.trim(); micUI('on', 'Hearing: ' + (hear.length > 55 ? '\u2026' + hear.slice(-55) : hear)); } }
+      else if (MICST === 'on') micUI('on');
+    };
+    instance.onerror = (e) => {
+      if (!mine()) return;
+      const reason = e.error || 'unknown error';
+      if (reason === 'no-speech' || reason === 'aborted') return;   /* normal pauses: keep listening quietly */
+      instance._fatal = true;
+      toast('Speech recognition error: ' + reason + (reason === 'network' ? '. Check your internet connection.' : reason === 'not-allowed' || reason === 'service-not-allowed' ? '. Allow microphone access for this site in Chrome.' : reason === 'audio-capture' ? '. No working microphone was found.' : ''));
+    };
+    instance.onend = () => {
+      if (REC !== instance) return;
+      const again = instance._wanted && !instance._fatal && V.sess === S && (S.i + ':' + S.stage) === token && activeView === 'viva' && instance._quiet < 6;
+      if (again) {   /* Chrome ends a session after a pause: carry on listening until the person taps Stop */
+        instance._quiet++;
+        setTimeout(() => { if (REC !== instance || !instance._wanted) return; try { instance.start(); } catch (x) { REC = null; MICTOK = null; micUI('off', 'The microphone stopped. Tap Speak to continue.'); } }, 250);
+        return;
+      }
+      REC = null; MICTOK = null;
+      micUI('off', instance._quiet >= 6 && !instance._fatal ? 'Stopped after a long silence. Tap Speak to continue.' : '');
+    };
+    micUI('starting');
+    try { instance.start(); }
+    catch (x) { REC = null; MICTOK = null; micUI('off'); toast('Could not start speech recognition: ' + (x.message || x)); }
   }
   async function submit(retry) {
     const S = V.sess, c = S.list[S.i], ans = (q$('#vvAns')?.value ?? S.ans).trim();
     if (!ans && !retry) return toast('Type or dictate your answer first, or mark yourself instead.');
     if (!needAI()) return;
-    stopTimer(); const A = { ans: retry ? S.rounds[S.rounds.length - 1].ans : ans, busy: true, covered: [], missed: [], score: 0, feedback: '', followup: '' };
+    stopDictation(); stopTimer(); const A = { ans: retry ? S.rounds[S.rounds.length - 1].ans : ans, busy: true, covered: [], missed: [], score: 0, feedback: '', followup: '' };
     if (retry) S.rounds[S.rounds.length - 1] = A; else S.rounds.push(A); S.stage = 'ai'; renderSess(); await examine(c, A);
   }
   async function examine(c, A) {
     const S = V.sess;
-    const examinerStyle = ({realistic:'a realistic university examiner: professional, probing and fair',strict:'a strict examiner: precise, demanding and attentive to terminology',teaching:'a teaching examiner: supportive but still academically rigorous',clinical:'a clinical examiner: emphasise application, clinical reasoning and safe interpretation'})[S.style] || 'a realistic university examiner';
+    const examinerStyle = ({adaptive:"an adaptive university examiner: begin formally, then adjust probing depth to the student’s demonstrated understanding",strict:'a strict university examiner: formal, precise, demanding and attentive to terminology',friendly:'a friendly tutor-examiner: patient and supportive, offering guidance when needed while maintaining academic standards',socratic:'a Socratic examiner: use progressive questions to make the student reason rather than immediately explaining',rapid:'a rapid-fire examiner: ask concise successive questions that test recall and precision',clinical:'a clinical examiner: use relevant clinical scenarios and emphasise applied reasoning',mixed:'a mixed examiner who naturally blends strict formal probing, Socratic stepwise reasoning, rapid recall checks and clinical application according to the student’s responses. Vary the approach without announcing each switch'})[S.style] || 'an adaptive university examiner';
     const prompt = `You are ${examinerStyle} examining a medical student in ${c.course}, topic ${c.topic}. Difficulty setting: ${S.difficulty}. Adapt your follow-up to the student's actual answer. Do not reward vague claims. Mark clinically important errors clearly.
 Question asked: ${c.q}
 Key points expected:\n${c.pts.map((p) => '- ' + p).join('\n') || '(none given)'}
@@ -8218,6 +8317,7 @@ Reply with ONLY this JSON: {"score":0-10,"covered":["key point covered"],"missed
     if (V.sess === S) renderSess();
   }
   function followup() {
+    stopDictation();
     const S = V.sess, fu = q$('#vvFu')?.value.trim(); if (!fu) return toast('Type your answer to the follow-up first.');
     const prev = S.rounds[S.rounds.length - 1], A = { ans: prev.followup + ' → ' + fu, fuAns: fu, isFu: true, busy: true, covered: [], missed: [], score: 0, feedback: '', followup: '' };
     S.rounds.push(A); renderSess(); examine(S.list[S.i], A);
@@ -8229,21 +8329,22 @@ Reply with ONLY this JSON: {"score":0-10,"covered":["key point covered"],"missed
     else if (r === 'good') { ivl = reps === 0 ? 1 : reps === 1 ? 3 : Math.round(ivl * ease); reps++; } else { ivl = reps === 0 ? 4 : Math.round((ivl || 3) * ease * 1.3); ease += .15; reps++; }
     c.sr = { ivl, ease, reps, due: Date.now() + (ivl ? ivl * DAY : 10 * 60 * 1000) };
     c.st = { n: (c.st.n || 0) + 1, sum: (c.st.sum || 0) + pct, last: pct }; await vput(c);
-    S.res.push({ id: c.id, q: c.q, pct });
+    const lastRound=S.rounds[S.rounds.length-1]; S.res.push({ id: c.id, q: c.q, pct, answer:S.ans, feedback:lastRound?.feedback||'', missed:lastRound?.missed||[], covered:lastRound?.covered||[], transcript:S.saveTranscript?S.ans:'' });
   }
   async function rate(r) { const S = V.sess, c = S.list[S.i], p = c.pts.length ? pctFromTicks(c, S.ticks) : ({ again: 20, hard: 50, good: 75, easy: 95 })[r]; await finishCard(p, r); advance(); }
-  function advance() { const S = V.sess; stopTimer(); S.i++; S.stage = 'ask'; S.ans = ''; S.rounds = []; S.ticks = []; S.spoke = false; renderSess(); }
+  function advance() { const S = V.sess; stopDictation(); stopTimer(); S.i++; S.stage = 'ask'; S.ans = ''; S.rounds = []; S.ticks = []; S.spoke = false; renderSess(); }
   async function next() {
     const S = V.sess, ok = S.rounds.filter((r) => !r.err && !r.busy), score = ok.length ? Math.round(((ok[0].score + ok[ok.length - 1].score) / 2) * 10) : 0;
     await finishCard(score); advance();
   }
-  function renderEnd() {
-    const S = V.sess, b = q$('#vvBody'); stopTimer();
+  async function renderEnd() {
+    const S = V.sess, b = q$('#vvBody'); stopTimer(); await stopVivaRecording(); V.sess=null; saveVivaProgress(); V.sess=S;
     const avg = S.res.length ? Math.round(S.res.reduce((a, r) => a + r.pct, 0) / S.res.length) : 0;
-    if (S.res.length) { const l = { id: uid('vl'), date: Date.now(), n: S.res.length, avg, mode: S.mode }; V.log.unshift(l); vtx('log', 'readwrite', (o) => o.put(l)).catch(() => {}); }
+    if (S.res.length && !S.logged) { S.logged = true; const l = { id: uid('vl'), date: Date.now(), n: S.res.length, avg, mode: S.mode, course: S.course || '', topic: S.topic || '', personality:S.style, difficulty:S.difficulty, answerMode:S.answerMode, results:S.res.map(r=>({...r, answer:S.saveTranscript?r.answer:'', transcript:S.saveTranscript?r.transcript:''})), recording:S.saveRecording && S.recordings?.length ? new Blob(S.recordings,{type:S.recordings[0].type||'audio/webm'}) : null }; V.log.unshift(l); vtx('log', 'readwrite', (o) => o.put(l)).catch(() => {}); }
+    V.sess=null; saveVivaProgress(); V.sess=S;
     const weak = S.res.filter((r) => r.pct < 60);
     b.innerHTML = `<div class="card"><h3 class="card-title">Viva finished</h3><div class="p53-plan"><div><b>${avg}%</b><span>average score</span></div><div><b>${S.res.length}</b><span>answered</span></div><div><b>${weak.length}</b><span>to revise</span></div></div>
-      ${S.res.map((r) => `<div class="p53-topic"><div>${esc(r.q.slice(0, 90))}${r.q.length > 90 ? '…' : ''}</div><div class="p53-bar"><i style="width:${r.pct}%;background:${r.pct < 40 ? 'var(--danger)' : r.pct < 70 ? 'var(--warning)' : 'var(--success)'}"></i></div><b style="width:42px;text-align:right">${r.pct}%</b></div>`).join('') || '<p class="text-muted">No questions were answered.</p>'}
+      ${S.res.map((r) => `<div class="p53-topic"><div>${esc(r.q.slice(0, 90))}${r.q.length > 90 ? '…' : ''}</div><div class="p53-bar"><i style="width:${r.pct}%;background:${r.pct < 40 ? 'var(--danger)' : r.pct < 70 ? 'var(--warning)' : 'var(--success)'}"></i></div><b style="width:42px;text-align:right">${r.pct}%</b></div>${(S.feedbackTiming==='end'||S.feedbackTiming==='both') && r.feedback ? `<details><summary>Feedback for this answer</summary><p>${esc(r.feedback)}</p>${r.missed?.length?`<b>Missed:</b> ${r.missed.map(esc).join('; ')}`:''}</details>`:''}`).join('') || '<p class="text-muted">No questions were answered.</p>'}
       <div class="flex-row" style="margin-top:12px;flex-wrap:wrap">${weak.length ? '<button class="btn btn-primary" onclick="viva.again()">Practise the weak ones again</button>' : ''}<button class="btn" onclick="viva.done()">Back to Viva</button></div></div>`;
   }
 
@@ -8312,10 +8413,11 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
   }
 
   /* ----- actions used by the buttons ----- */
+  window.addEventListener('pagehide', () => { try { saveVivaProgress(); } catch (e) {} });
   window.viva = {
-    tab: (t) => { V.tab = t; renderViva(); }, topics: vTopics, start: vStart, materialMode: () => { const mode = q$('#vvMaterialMode')?.value || 'none', p = q$('#vvLibraryPicker'); if (p) p.style.display = mode === 'none' ? 'none' : 'block'; if (mode !== 'none') vvLoadLibrary(); }, refreshLibrary: vvLoadLibrary, quit: () => { stopTimer(); V.sess = null; renderViva(); }, done: () => { V.sess = null; renderViva(); },
-    ans: (t) => { V.sess.ans = t; }, dictate, say, submit, followup, next, rate,
-    again: () => { const S = V.sess, ids = new Set(S.res.filter((r) => r.pct < 60).map((r) => r.id)); const list = V.cards.filter((c) => ids.has(c.id)); V.sess = { ...S, list, i: 0, res: [], stage: 'ask', ans: '', rounds: [], ticks: [], spoke: false, t: 0 }; renderSess(); },
+    tab: (t) => { V.tab = t; renderViva(); }, topics: vTopics, start: vStart, aiRecommendations, materialMode: () => { const mode = q$('#vvMaterialMode')?.value || 'none', p = q$('#vvLibraryPicker'); if (p) p.style.display = mode === 'none' ? 'none' : 'block'; if (mode !== 'none') vvLoadLibrary(); }, refreshLibrary: vvLoadLibrary, pause: () => { if(!V.sess)return; stopTimer(); V.sess.paused=true; saveVivaProgress(); renderSess(); }, resume: () => { if(!V.sess)return; V.sess.paused=false; saveVivaProgress(); renderSess(); }, deleteSession: async (id) => { const x=V.log.find(z=>z.id===id); if(!x||!confirm('Delete this viva session and its saved recording?'))return; await vtx('log','readwrite',o=>o.delete(id)); V.log=V.log.filter(z=>z.id!==id); renderViva(); }, quit: () => { stopTimer(); stopVivaRecording(); V.sess = null; saveVivaProgress(); renderViva(); }, done: () => { V.sess = null; renderViva(); },
+    ans: (t) => { V.sess.ans = t; clearTimeout(V._sv); V._sv = setTimeout(saveVivaProgress, 400); }, dictate, say, previewVoice, record, submit, followup, next, rate,
+    again: () => { const S = V.sess, ids = new Set(S.res.filter((r) => r.pct < 60).map((r) => r.id)); const list = V.cards.filter((c) => ids.has(c.id)); V.sess = { ...S, list, i: 0, res: [], stage: 'ask', ans: '', rounds: [], ticks: [], spoke: false, t: 0, logged: false, examExpired: false, recordings: [], deadline: S.duration ? Date.now() + S.duration * 1000 : 0 }; renderSess(); },
     reveal: () => { const S = V.sess; S.ans = q$('#vvAns')?.value ?? S.ans; stopTimer(); S.stage = 'mark'; S.ticks = []; S.rounds = []; renderSess(); },
     skip: () => { const S = V.sess; stopTimer(); S.res.push({ id: S.list[S.i].id, q: S.list[S.i].q, pct: 0 }); advance(); },
     tick: (i, on) => { const S = V.sess, c = S.list[S.i]; S.ticks[i] = on; const p = pctFromTicks(c, S.ticks); q$('#vvScore').textContent = `${S.ticks.filter(Boolean).length} of ${c.pts.length} points · ${p}%`; q$('#vvRate').innerHTML = rateBtns(p); },
@@ -8506,7 +8608,7 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
     if (v==='saq') { v='essay'; arguments[0]='essay'; }
     oldGo.apply(this, arguments);
     document.querySelectorAll('#sideNav .nav-btn, #mobNav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
-    if (v==='essay') renderSetup(v);
+    if (v==='essay') { if (W.type && W.questions.length && !W.submitted) { renderRunner(); if (W._restored) { W._restored=false; toast('Your unfinished written exam was restored.'); } } else if (W.type && W.questions.length && W.submitted) renderResults(); else renderSetup(v); }
     if (v==='viva' || v==='exam') refreshSwitchers();
     if (v==='guide') { setTimeout(addWrittenGuide, 30); setTimeout(addWrittenGuide, 250); }
     refreshSwitchers();
@@ -8621,10 +8723,13 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
     }catch(e){toast(e.message||'Could not build the examination.');}finally{W.busy=false;if(btn){btn.disabled=false;btn.textContent='Build examination →';}}
   }
   window.weStart=weStart;
+  
+  
   function renderAnswerMode(type){
     const root=$('#we-'+type);root.innerHTML=`<div class="we-shell"><div class="page-header"><div><h2 class="page-title">Choose your answer method</h2><p class="page-sub">Both modes use the same examination timer and questions.</p></div></div><div class="card"><label class="we-choice"><input type="radio" name="weAnswerMode" value="typed" checked><span><b>Type my answers</b><div class="we-muted">Write directly in MedCBT. Your answers are saved as you move between questions.</div></span></label><label class="we-choice"><input type="radio" name="weAnswerMode" value="paper"><span><b>Write on paper</b><div class="we-muted">The app displays the exam and timer. Write in your notebook, then upload a photo for AI marking or use the manual marking rubric. No typing required.</div></span></label><button class="btn btn-primary" onclick="weBegin('${type}')">Start examination</button></div></div>`;
   }
-  window.weBegin=function(type){W.mode=$('input[name="weAnswerMode"]:checked')?.value||'typed';W.started=Date.now();if(W.seconds>0){clearInterval(W.timer);W.timer=setInterval(()=>{W.seconds--;const el=$('#weTimer');if(el)el.textContent=fmtTime(W.seconds);if(W.seconds<=0){clearInterval(W.timer);toast('Time is up. Your examination is being submitted.');weSubmit();}},1000);}renderRunner();};
+  function startWTimer(){clearInterval(W.timer);if(!W._timed)return;W.timer=setInterval(()=>{W.seconds=Math.max(0,Math.ceil((W.deadline-Date.now())/1000));const el=$('#weTimer');if(el)el.textContent=fmtTime(W.seconds);if(W.seconds<=0){clearInterval(W.timer);toast('Time is up. Your examination is being submitted.');weSubmit();}},1000);}
+  window.weBegin=function(type){W.mode=$('input[name="weAnswerMode"]:checked')?.value||'typed';W.started=Date.now();W._timed=W.seconds>0;W.deadline=Date.now()+W.seconds*1000;startWTimer();renderRunner();};
   function fmtTime(s){return `${String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')}:${String(Math.max(0,s)%60).padStart(2,'0')}`;}
   function renderRunner(){
     const type=W.type,root=$('#we-'+type);if(!root)return;const q=W.questions[W.index];if(!q)return weSubmit();
@@ -8634,14 +8739,20 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
       ${W.mode==='typed'?`<label class="lbl" for="weCurrentAnswer">Your answer</label><textarea id="weCurrentAnswer" class="input we-answer" placeholder="Write your answer here…">${escH(answer)}</textarea><div class="we-muted">Your answer is saved automatically when you move to another question.</div>`:`<div class="card" style="background:var(--surface-2)"><b>Paper mode</b><p class="text-sm text-muted">Write your answer on paper. Keep the question number visible on each page. You will be able to photograph or upload your answer after the exam, or mark it yourself using the rubric.</p><div class="we-muted">Question ${W.index+1} of ${W.questions.length}. The timer continues while you write.</div></div>`}
       <div class="we-nav" style="margin-top:14px">${W.questions.map((_,i)=>`<button class="btn btn-xs ${i===W.index?'on':''}" onclick="weJump(${i})">${i+1}</button>`).join('')}</div>
       <div class="flex-row" style="justify-content:space-between;margin-top:16px;flex-wrap:wrap"><button class="btn" onclick="weMove(-1)" ${W.index===0?'disabled':''}>← Previous</button><div class="flex-row"><button class="btn" onclick="weMove(1)" ${W.index===W.questions.length-1?'disabled':''}>Save & Next →</button><button class="btn btn-primary" onclick="weSubmit()">Submit examination</button></div></div></div></div>`;
-    const ta=$('#weCurrentAnswer');if(ta)ta.addEventListener('input',()=>W.answers[q.id]=ta.value);
+    const ta=$('#weCurrentAnswer');if(ta)ta.addEventListener('input',()=>{W.answers[q.id]=ta.value;clearTimeout(W._sv);W._sv=setTimeout(saveW,300);});
+    saveW();
   }
   window.weMove=function(d){const ta=$('#weCurrentAnswer'),q=W.questions[W.index];if(ta&&q)W.answers[q.id]=ta.value;W.index=Math.max(0,Math.min(W.questions.length-1,W.index+d));renderRunner();};
   window.weJump=function(i){const ta=$('#weCurrentAnswer'),q=W.questions[W.index];if(ta&&q)W.answers[q.id]=ta.value;W.index=i;renderRunner();};
-  window.weSubmit=function(){if(W.submitted)return;const ta=$('#weCurrentAnswer'),q=W.questions[W.index];if(ta&&q)W.answers[q.id]=ta.value;W.submitted=true;clearInterval(W.timer);renderResults();};
+  const WKEY='medcbt_written_exam_v1';
+  function saveW(){try{if(!W.type||!W.questions.length||W.submitted){localStorage.removeItem(WKEY);return;}const ta=$('#weCurrentAnswer'),q=W.questions[W.index];if(ta&&q)W.answers[q.id]=ta.value;localStorage.setItem(WKEY,JSON.stringify({type:W.type,questions:W.questions,index:W.index,answers:W.answers,marks:W.marks,mode:W.mode,defaultMarks:W.defaultMarks,timed:!!W._timed,deadline:W.deadline||0}));}catch(e){}}
+  window.weNew=function(type){clearInterval(W.timer);Object.assign(W,{questions:[],index:0,answers:{},paper:{},marks:{},submitted:false,_timed:false,deadline:0,seconds:0});saveW();go(type);};
+  window.addEventListener('pagehide',saveW);
+  try{const r=JSON.parse(localStorage.getItem(WKEY)||'null');if(r&&r.type&&Array.isArray(r.questions)&&r.questions.length){Object.assign(W,{type:r.type,questions:r.questions,index:Math.min(r.index||0,r.questions.length-1),answers:r.answers||{},marks:r.marks||{},mode:r.mode||'typed',defaultMarks:r.defaultMarks,submitted:false,paper:{},_timed:!!r.timed,deadline:r.deadline||0,_restored:true});W.seconds=r.timed?Math.max(1,Math.ceil((r.deadline-Date.now())/1000)):0;startWTimer();}}catch(e){}
+  window.weSubmit=function(){if(W.submitted)return;const ta=$('#weCurrentAnswer'),q=W.questions[W.index];if(ta&&q)W.answers[q.id]=ta.value;W.submitted=true;clearInterval(W.timer);saveW();renderResults();};
   function renderResults(){
     const type=W.type,root=$('#we-'+type);let total=0;W.questions.forEach(q=>total+=Number(q.marks)||W.defaultMarks||(type==='essay'?20:5));
-    root.innerHTML=`<div class="we-shell"><div class="page-header"><div><h2 class="page-title">Examination submitted</h2><p class="page-sub">Now mark your answers and save the reasons behind lost marks.</p></div><span class="we-pill">${W.questions.length} questions</span></div><div class="card"><div class="flex-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><h3 class="card-title">Marking centre</h3><p class="text-sm text-muted">${W.mode==='typed'?'AI can assess your typed answers against the model answer and rubric.':'Upload your handwritten answers for AI assessment, or mark each answer yourself without typing.'}</p></div><button class="btn btn-primary" id="weAiMarkAll" onclick="weMarkAllAI()">${W.mode==='paper'?'AI mark uploaded papers':'AI mark typed answers'}</button></div><div id="weMarkStatus" class="we-muted" style="margin:8px 0"></div><div id="weResultList">${W.questions.map((q,i)=>resultCard(q,i)).join('')}</div><div class="flex-row" style="justify-content:space-between;margin-top:14px"><button class="btn" onclick="go('${type}')">New ${TYPES[type]} exam</button><button class="btn btn-primary" onclick="weSaveAll()">Save marks & learning records</button></div></div><div class="card"><h3 class="card-title">Mistakes remembered for revision</h3><div id="weSavedSummary">Mark your answers to build your revision record.</div></div></div>`;
+    root.innerHTML=`<div class="we-shell"><div class="page-header"><div><h2 class="page-title">Examination submitted</h2><p class="page-sub">Now mark your answers and save the reasons behind lost marks.</p></div><span class="we-pill">${W.questions.length} questions</span></div><div class="card"><div class="flex-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><h3 class="card-title">Marking centre</h3><p class="text-sm text-muted">${W.mode==='typed'?'AI can assess your typed answers against the model answer and rubric.':'Upload your handwritten answers for AI assessment, or mark each answer yourself without typing.'}</p></div><button class="btn btn-primary" id="weAiMarkAll" onclick="weMarkAllAI()">${W.mode==='paper'?'AI mark uploaded papers':'AI mark typed answers'}</button></div><div id="weMarkStatus" class="we-muted" style="margin:8px 0"></div><div id="weResultList">${W.questions.map((q,i)=>resultCard(q,i)).join('')}</div><div class="flex-row" style="justify-content:space-between;margin-top:14px"><button class="btn" onclick="weNew('${type}')">New ${TYPES[type]} exam</button><button class="btn btn-primary" onclick="weSaveAll()">Save marks & learning records</button></div></div><div class="card"><h3 class="card-title">Mistakes remembered for revision</h3><div id="weSavedSummary">Mark your answers to build your revision record.</div></div></div>`;
   }
   function resultCard(q,i){const pts=q.rubric||[],max=Number(q.marks)||W.defaultMarks|| (W.type==='essay'?20:5),isPaper=W.mode==='paper';return `<div class="card" style="margin:12px 0"><div class="flex-row" style="justify-content:space-between"><b>Question ${i+1} · ${max} marks</b><span class="we-pill">${escH(q.topic||'General')}</span></div><div style="font-weight:700;margin:9px 0;white-space:pre-wrap">${escH(q.q)}</div>${isPaper?`<label class="lbl">Upload photo(s) of your handwritten answer</label><input type="file" accept="image/*" multiple class="input" id="wePaper${i}" onchange="wePaperFiles(${i},this.files)"><div class="we-muted">You can upload more than one page for this question. Clear, well-lit photos work best.</div>`:`<div class="we-muted" style="white-space:pre-wrap;max-height:130px;overflow:auto">${escH(W.answers[q.id]||'No answer entered.')}</div>`}<div class="we-rubric" style="margin-top:10px">${pts.map((p,j)=>`<label><input type="checkbox" id="weRub${i}_${j}"> <span>${escH(p)}</span></label>`).join('')}</div><div class="we-grid" style="margin-top:10px"><div class="we-field"><label>Manual mark (out of ${max})</label><input class="input" id="weManual${i}" type="number" min="0" max="${max}" step="0.5" value="0"></div><div class="we-field"><label>Reason / note (optional)</label><input class="input" id="weNote${i}" placeholder="e.g. omitted hormonal regulation"></div></div><div id="weGrade${i}" class="we-muted" style="margin-top:8px">Not marked yet.</div><button class="btn btn-xs" style="margin-top:8px" onclick="weManualMark(${i})">Save self-mark</button></div>`;}
   window.wePaperFiles=function(i,files){W.paper[i]=Array.from(files||[]);};
@@ -8739,6 +8850,12 @@ Return ONLY a JSON array, no markdown: [{"q":"","pts":[""],"model":"","fu":[""],
 .qbm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}.qbm-stat{background:var(--surface);border:1px solid var(--border);border-radius:13px;padding:14px}.qbm-stat strong{display:block;font-size:25px;line-height:1.2;font-weight:800}.qbm-stat span{font-size:12px;color:var(--text-muted)}
 .qbm-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border);-webkit-overflow-scrolling:touch}.qbm-tab{white-space:nowrap;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 13px;font:inherit;font-size:12.5px;cursor:pointer}.qbm-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}.qbm-panel{display:none}.qbm-panel.active{display:block}.qbm-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}.qbm-action{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:5px;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--text);cursor:pointer;font:inherit}.qbm-action>span{font-size:22px;color:var(--primary)}.qbm-action b{font-size:13px}.qbm-action small{font-size:11.5px;color:var(--text-muted);line-height:1.4}.qbm-info{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--text-muted);margin-top:12px}.qbm-backup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qbm-bulk-count{font-size:18px;font-weight:750;padding:12px;border-radius:10px;background:var(--surface-2);margin-top:12px}.qbm-select-label{display:inline-flex;align-items:center;margin-right:4px}.qbm-select{width:16px;height:16px;accent-color:var(--primary)}.qbm-source{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qbm-quality-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}.qbm-quality-item{padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}.qbm-quality-item strong{display:block;font-size:22px}.qbm-quality-item small{color:var(--text-muted)}.qbm-recent-row{padding:10px 0;border-bottom:1px solid var(--border-subtle)}.qbm-recent-row:last-child{border-bottom:0}
 @media(max-width:760px){.qbm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.qbm-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qbm-backup-grid,.qbm-quality-list{grid-template-columns:1fr}.qbm-tabs{margin-right:-4px}.qbm-panel .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Viva conversational examination interface */
+.vv-chat-top{position:sticky;top:0;z-index:4;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:0 3px 14px rgba(0,0,0,.05)}
+.vv-chat-topline{display:flex;align-items:center;justify-content:space-between;gap:10px}.vv-chat-topline small{display:block;color:var(--text-muted);font-size:12px;margin-top:3px}.vv-chat-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.vv-chat-top .progress-track{margin-top:10px}.vv-chat-progress{display:block;text-align:right;color:var(--text-muted);font-size:11px;margin-top:4px}
+.vv-chat-window{max-width:850px;margin:0 auto;padding:4px 2px 16px}.vv-chat-row{display:flex;gap:9px;align-items:flex-end;margin:16px 0}.vv-chat-student{justify-content:flex-end}.vv-chat-avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--primary-soft);color:var(--primary)}.vv-chat-you{background:var(--surface-2);color:var(--text-muted)}.vv-chat-bubble{max-width:min(84%,680px);padding:12px 14px;border:1px solid var(--border);border-radius:16px 16px 16px 4px;background:var(--surface);line-height:1.55;overflow-wrap:anywhere}.vv-chat-student .vv-chat-bubble{background:var(--primary-soft);border-radius:16px 16px 4px 16px}.vv-chat-bubble>small{display:block;font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:5px}.vv-chat-meta{font-size:11px;color:var(--text-muted);margin-top:8px}.vv-chat-read{display:block;border:0;background:transparent;color:var(--primary);padding:7px 0 0;font-size:12px;cursor:pointer}.vv-chat-composer{position:sticky;bottom:0;z-index:3;padding:10px 0 max(10px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 12%);margin-top:12px}.vv-chat-input-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px;box-shadow:0 5px 22px rgba(0,0,0,.08)}.vv-chat-input-wrap textarea{width:100%;resize:vertical;min-height:76px;border:0;background:transparent;outline:none;box-shadow:none;padding:5px 0}.vv-chat-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;margin-top:8px}.vv-chat-actions .btn{white-space:nowrap}.vv-chat-feedback{max-width:760px;margin:14px auto}.vv-chat-ai-feedback .vv-list{margin-top:10px}.vv-chat-next{display:flex;justify-content:flex-end;margin:12px 4px}.vv-chat-thinking{display:flex;align-items:center;gap:5px;color:var(--text-muted);font-size:13px}.vv-chat-thinking i{width:6px;height:6px;border-radius:50%;background:var(--primary);animation:vvPulse 1s infinite alternate}.vv-chat-thinking i:nth-child(2){animation-delay:.2s}.vv-chat-thinking i:nth-child(3){animation-delay:.4s}@keyframes vvPulse{to{opacity:.25;transform:translateY(-3px)}}
+@media(max-width:600px){.vv-chat-top{padding:10px}.vv-chat-topline{align-items:flex-start}.vv-chat-tools{justify-content:flex-end}.vv-chat-tools .btn{padding:5px 8px}.vv-chat-bubble{max-width:calc(100% - 40px);padding:10px 12px}.vv-chat-window{padding-left:0;padding-right:0}.vv-chat-actions{justify-content:stretch}.vv-chat-actions .btn-primary{flex:1}.vv-chat-composer{margin-left:-2px;margin-right:-2px}}
 </style>
 <script>
 (function(){
@@ -8798,6 +8915,11 @@ var say=function(m){try{toast(m);}catch(e){alert(m);}};
 /* ========================= CLINICAL CASES ========================= */
 var CK='medcbt_cases_v1';
 var CC={cases:[],ci:0,si:0,marks:[],answers:[],lib:[],busy:false,view:'setup',summary:[],covered:null};
+var CCKEY='medcbt_case_session_v1';
+function saveCC(){ try{ if(CC.view==='run'&&CC.cases.length){ var ta=document.querySelector('#ccAns'); if(ta) CC.answers[CC.si]=ta.value; localStorage.setItem(CCKEY,JSON.stringify({cases:CC.cases,ci:CC.ci,si:CC.si,marks:CC.marks,answers:CC.answers,summary:CC.summary})); } else localStorage.removeItem(CCKEY); }catch(e){} }
+document.addEventListener('input',function(e){ if(e.target&&e.target.id==='ccAns'){ CC.answers[CC.si]=e.target.value; clearTimeout(CC._sv); CC._sv=setTimeout(saveCC,300); } },true);
+window.addEventListener('pagehide',saveCC);
+try{ var _r=JSON.parse(localStorage.getItem(CCKEY)||'null'); if(_r&&Array.isArray(_r.cases)&&_r.cases[_r.ci]&&_r.cases[_r.ci].stages&&_r.cases[_r.ci].stages[_r.si]){ CC.cases=_r.cases;CC.ci=_r.ci;CC.si=_r.si;CC.marks=_r.marks||[];CC.answers=_r.answers||[];CC.summary=_r.summary||[];CC.view='run';CC._restored=true; } }catch(e){}
 var LEVELS=['Any level','100 Level','200 Level','300 Level','400 Level','500 Level','600 Level','Clinical Rotations','Internship / Housemanship','Postgraduate'];
 function savedList(){try{return JSON.parse(lsGet(CK,'[]'))||[];}catch(e){return [];}}
 function putSaved(a){lsSet(CK,JSON.stringify(a.slice(0,40)));}
@@ -8826,7 +8948,7 @@ function courseOpts(){
 }
 
 function renderSetup(){
-  CC.view='setup'; var root=$('#ccBody'); if(!root)return;
+  CC.view='setup'; saveCC(); var root=$('#ccBody'); if(!root)return;
   var stage=lsGet('medcbt_training_stage_v1','');
   var lv=LEVELS.map(function(l){return '<option'+(l===stage?' selected':'')+'>'+esc(l)+'</option>';}).join('');
   root.innerHTML='<div class="card"><h3 class="card-title">Build a case session</h3>'+
@@ -8959,7 +9081,7 @@ async function start(){
 function beginCase(){ CC.si=0; CC.marks=[]; CC.answers=[]; renderStage(); }
 
 function renderStage(){
-  CC.view='run'; var c=CC.cases[CC.ci], s=c.stages[CC.si], root=$('#ccBody'); if(!root)return;
+  CC.view='run'; setTimeout(saveCC,0); var c=CC.cases[CC.ci], s=c.stages[CC.si], root=$('#ccBody'); if(!root)return;
   var prior=c.stages.slice(0,CC.si).map(function(st,i){return '<details class="cc-prior"><summary>'+esc(st.title||('Stage '+(i+1)))+'</summary><div>'+nl(st.info)+'</div></details>';}).join('');
   root.innerHTML='<div class="card"><div class="cc-head"><span class="cc-pill">CASE '+(CC.ci+1)+'/'+CC.cases.length+' · STAGE '+(CC.si+1)+'/'+c.stages.length+'</span><button class="btn btn-xs" onclick="ccApp.quit()">Quit</button></div>'+
   (c.patient?'<div class="text-sm text-muted" style="margin:8px 0">'+esc(c.patient)+'</div>':'')+
@@ -8999,7 +9121,7 @@ function next(){
 }
 function casePct(){ var g=0,t=0; CC.marks.forEach(function(m){if(m){g+=m.got;t+=m.total;}}); return t?Math.round(g/t*100):0; }
 function renderCaseEnd(){
-  CC.view='end'; var c=CC.cases[CC.ci], pct=casePct(), root=$('#ccBody'), lastCase=CC.ci>=CC.cases.length-1;
+  CC.view='end'; saveCC(); var c=CC.cases[CC.ci], pct=casePct(), root=$('#ccBody'), lastCase=CC.ci>=CC.cases.length-1;
   var saved=savedList().some(function(x){return x.title===c.title&&x.patient===c.patient;});
   root.innerHTML='<div class="card"><div class="cc-head"><span class="cc-pill">CASE '+(CC.ci+1)+'/'+CC.cases.length+' COMPLETE</span><span class="vv-pill '+(pct>=70?'ok':pct>=40?'mid':'low')+'">'+pct+'%</span></div>'+
   '<h3 class="card-title" style="margin-top:10px">'+esc(c.title)+'</h3>'+
@@ -9011,7 +9133,7 @@ function renderCaseEnd(){
 }
 function after(){ if(CC.ci<CC.cases.length-1){ CC.ci++; beginCase(); } else renderSummary(); }
 function renderSummary(){
-  CC.view='sum'; var root=$('#ccBody'), done=CC.summary.filter(Boolean), avg=done.length?Math.round(done.reduce(function(a,b){return a+b.pct;},0)/done.length):0;
+  CC.view='sum'; saveCC(); var root=$('#ccBody'), done=CC.summary.filter(Boolean), avg=done.length?Math.round(done.reduce(function(a,b){return a+b.pct;},0)/done.length):0;
   root.innerHTML='<div class="card"><h3 class="card-title">Session complete</h3><div class="cc-big">'+avg+'%</div><div class="text-sm text-muted">Average over '+done.length+' case'+(done.length===1?'':'s')+'</div><div class="cc-res" style="margin-top:12px">'+done.map(function(d){return '<div class="cc-res-row"><span>'+esc(d.title)+'</span><b>'+d.pct+'%</b></div>';}).join('')+'</div><div class="flex-row" style="margin-top:14px"><button class="btn btn-primary" onclick="ccApp.home()">New session</button></div></div>';
 }
 function saveCase(){
@@ -9140,7 +9262,7 @@ function addGuide(){
 var prevGo=window.go;
 window.go=function(v){
   prevGo.apply(this,arguments);
-  if(v==='cases'){ if(CC.view==='setup'||!$('#ccBody').innerHTML.trim()) renderSetup(); }
+  if(v==='cases'){ if(CC.view==='run'&&CC.cases.length&&!$('#ccBody').innerHTML.trim()){ renderStage(); if(CC._restored){ CC._restored=false; try{toast('Your unfinished clinical case was restored.');}catch(e){} } } else if(CC.view==='setup'||!$('#ccBody').innerHTML.trim()) renderSetup(); }
   if(v==='settings'){ mountCard(); refreshUI(); }
   if(v==='guide'){ setTimeout(addGuide,60); setTimeout(addGuide,300); }
 };
@@ -10441,6 +10563,110 @@ window.ni={go:function(n){if(S.busy)return;S.step=n;view()},
 /* ---- Install ---- */
 view();
 var _g=window.go;window.go=function(v){var r=_g.apply(this,arguments);if(v==='upload'&&!S.busy)view();return r};
+})();
+</script>
+
+<script>
+/* MedCBT cross-section session continuity layer.
+   Saves live form/workspace state before navigation and restores it on return.
+   CBT attempts are additionally serialized so an in-progress exam can recover
+   after an accidental reload. Existing module storage remains authoritative. */
+(function(){
+  'use strict';
+  const PREFIX='medcbt_workspace_v1:';
+  const EXAM_KEY='medcbt_exam_recovery_v1';
+  const safe=(fn)=>{try{return fn()}catch(e){console.warn('Workspace recovery:',e);return null}};
+  const active=()=>document.querySelector('.view.active');
+  function snapshotView(view){
+    if(!view||!view.id)return;
+    const controls=[];
+    view.querySelectorAll('input,textarea,select,[contenteditable="true"]').forEach((el,i)=>{
+      const type=(el.type||'').toLowerCase();
+      if(['password','file','hidden'].includes(type)||el.dataset.noSessionSave!==undefined)return;
+      const key=el.id?'#'+el.id:(el.name?'name:'+el.name+'@'+i:'index:'+i);
+      const item={key,tag:el.tagName,type};
+      if(type==='checkbox'||type==='radio')item.checked=!!el.checked;
+      else if(el.isContentEditable)item.value=el.innerHTML;
+      else item.value=el.value;
+      if(el.tagName==='SELECT')item.selectedIndex=el.selectedIndex;
+      controls.push(item);
+    });
+    const scroll=[];
+    view.querySelectorAll('*').forEach((el,i)=>{if(el.scrollTop>0||el.scrollLeft>0)scroll.push({i,top:el.scrollTop,left:el.scrollLeft});});
+    const state={savedAt:Date.now(),controls,scroll,viewScrollTop:view.scrollTop||0};
+    safe(()=>localStorage.setItem(PREFIX+view.id,JSON.stringify(state)));
+  }
+  function restoreView(view){
+    if(!view||!view.id)return;
+    const state=safe(()=>JSON.parse(localStorage.getItem(PREFIX+view.id)||'null'));
+    if(!state||!Array.isArray(state.controls))return;
+    const all=Array.from(view.querySelectorAll('input,textarea,select,[contenteditable="true"]'));
+    const byId=new Map(all.filter(x=>x.id).map(x=>['#'+x.id,x]));
+    state.controls.forEach((item)=>{
+      let el=byId.get(item.key);
+      if(!el&&item.key.startsWith('name:')){const name=item.key.slice(5).split('@')[0];el=all.find(x=>x.name===name);}
+      if(!el&&item.key.startsWith('index:'))el=all[Number(item.key.slice(6))];
+      if(!el)return;
+      if(item.type==='checkbox'||item.type==='radio')el.checked=!!item.checked;
+      else if(el.isContentEditable)el.innerHTML=item.value||'';
+      else if(item.value!==undefined)el.value=item.value;
+      if(el.tagName==='SELECT'&&Number.isInteger(item.selectedIndex)&&el.selectedIndex<0)el.selectedIndex=item.selectedIndex;
+    });
+    if(Array.isArray(state.scroll))state.scroll.forEach(x=>{const el=view.querySelectorAll('*')[x.i];if(el){el.scrollTop=x.top||0;el.scrollLeft=x.left||0;}});
+    view.scrollTop=state.viewScrollTop||0;
+  }
+  document.addEventListener('input',()=>snapshotView(active()),true);
+  document.addEventListener('change',()=>snapshotView(active()),true);
+  document.addEventListener('click',()=>setTimeout(()=>snapshotView(active()),0),true);
+  window.addEventListener('pagehide',()=>{snapshotView(active());saveExam();});
+  window.addEventListener('beforeunload',()=>{snapshotView(active());saveExam();});
+
+  function saveExam(){
+    safe(()=>{
+      if(typeof AppState==='undefined'||!AppState.exam||AppState.exam.finished){localStorage.removeItem(EXAM_KEY);return;}
+      const ex=AppState.exam;
+      const copy={...ex,timerId:null,secondsLeft:ex.deadline?Math.max(0,Math.ceil((ex.deadline-Date.now())/1000)):ex.secondsLeft};
+      localStorage.setItem(EXAM_KEY,JSON.stringify(copy));
+    });
+  }
+  function restoreExam(){
+    safe(()=>{
+      if(typeof AppState==='undefined'||AppState.exam?.finished)return;
+      const raw=localStorage.getItem(EXAM_KEY);if(!raw)return;
+      const ex=JSON.parse(raw);if(!ex||!Array.isArray(ex.items)||!ex.items.length||ex.finished)return;
+      ex.timerId=null;ex.secondsLeft=ex.deadline?Math.max(0,Math.ceil((ex.deadline-Date.now())/1000)):Math.max(0,Number(ex.secondsLeft)||0);
+      AppState.exam=ex;
+      const setup=document.getElementById('examSetup'),runner=document.getElementById('examRunner'),summary=document.getElementById('examSummary');
+      if(setup)setup.style.display='none';if(summary)summary.style.display='none';if(runner)runner.style.display='block';
+      if(typeof renderExamQuestion==='function')renderExamQuestion();
+      if(!ex.untimed&&ex.secondsLeft>0){
+        ex.timerId=setInterval(()=>{if(!AppState.exam||AppState.exam.finished)return;ex.secondsLeft=ex.deadline?Math.max(0,Math.ceil((ex.deadline-Date.now())/1000)):Math.max(0,ex.secondsLeft-1);if(typeof updateTimerDisplay==='function')updateTimerDisplay();saveExam();if(ex.secondsLeft<=0&&typeof finishExam==='function')finishExam(true);},1000);
+      }
+      if(typeof toast==='function')toast('Your unfinished CBT session has been restored.');
+    });
+  }
+  // Keep the exam snapshot fresh as the timer advances and when exam actions occur.
+  const wrap=(name,after=true)=>{const original=window[name];if(typeof original!=='function')return;window[name]=function(...args){const result=original.apply(this,args);if(after){if(result&&typeof result.then==='function')result.then(saveExam);else saveExam();}return result;};};
+  ['startExam','selectExamOption','stepExam','toggleFlagCurrent','finishExam'].forEach(n=>wrap(n));
+
+  // Wrap section navigation without changing the app's existing routing/render logic.
+  const originalGo=window.go;
+  if(typeof originalGo==='function')window.go=function(viewName){
+    snapshotView(active());
+    const result=originalGo.apply(this,arguments);
+    const target=document.getElementById('v-'+viewName);
+    if(target)setTimeout(()=>restoreView(target),40);
+    saveExam();
+    return result;
+  };
+  // Restore form/workspace state once each module has rendered on navigation.
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.querySelectorAll('.view').forEach(v=>restoreView(v));
+    setTimeout(restoreExam,1400);
+  });
+  // DOMContentLoaded may already have fired if this layer is loaded late.
+  if(document.readyState!=='loading')setTimeout(restoreExam,1400);
+  setInterval(saveExam,2500);
 })();
 </script>
 </body>
