@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "medcbt-shell-v7";
+const CACHE_NAME = "medcbt-shell-v8";
 
 const APP_FILES = [
   "./index.html",
