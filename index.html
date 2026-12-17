@@ -10070,7 +10070,81 @@ function useAppendix(items,k){
   var w=[];if(clash.length)w.push('The file gives two different answers for question(s) '+clash.join(', ')+'. They were left blank: check them yourself.');
   return {warnings:w};
 }
+/* Whole exam papers: MCQ + HEADINGS/PHRASES + statement-key (1-4) + essay parts */
+function parsePaper(text){
+  var ls=String(text).split('\n').map(function(s){return s.replace(/\s+/g,' ').trim()}).filter(Boolean);
+  if(!/^HEADINGS?\b/im.test(text)&&!/^\s*PAPER\s*I\b.*ESSAY/im.test(text)&&!/statements?\s*1/i.test(text))return null;
+  var S=0,i,ess=-1;
+  for(i=0;i<ls.length;i++){if(ess<0&&/ESSAY\s+QUESTIONS?/i.test(ls[i]))ess=i}
+  var main=ess>=0?ls.slice(0,ess):ls,esl=ess>=0?ls.slice(ess):[];
+  for(i=0;i<main.length;i++){if(/^SECTION\s*[I1l!|]\b/i.test(main[i])){S=i+1;break}}
+  if(!S){for(i=0;i<main.length;i++){if(/^\d{1,3}[.,)]\s/.test(main[i])&&/(^|\s)\(?[Aa][.)]\s/.test(main.slice(i,i+3).join(' '))){S=i;break}}}
+  var recs=[],cur=null,mode=null,heads=[],lastP=null,used={},NUM=/^(\d{1,3})\s*[.,)]\s*(.*)$/,LET=/^\(?([A-E])\s*[.,):]*\s*[,.]?\s*(\S.*)$/,STOP=/^(SECTION|Key\b|Using the key|S\/NO|[A-E]\s*[,.]?\s*if\b|If\s+(both|statements?|only|all))/i;
+  main.slice(S).forEach(function(l){var m;
+    if(/^HEADINGS?\s*$/i.test(l)){mode='head';heads=[];cur=null;return}
+    if(mode==='head'){if(/^PHRASES?\b/i.test(l)){mode='phr';lastP=null}else if((m=l.match(LET)))heads.push(m[2].replace(/^[,.\s]+/,''));return}
+    if(STOP.test(l)){cur=null;return}
+    m=l.match(NUM)||l.match(/^(\d{1,2})()(?=[A-Z][a-z])(.*)$/);if(m&&!m[2]&&m[3])m=[l,m[1],m[3]];
+    if(mode==='phr'){if(m&&(lastP===null||+m[1]===lastP+1)){lastP=+m[1];cur={k:'h',n:lastP,t:[m[2]],h:heads.slice()};recs.push(cur);used[lastP]=1;return}
+      if(!m&&cur&&cur.k==='h'){cur.t.push(l);return}mode=null}
+    if(m){var n=+m[1];
+      if(cur&&cur.k==='s'&&n===cur.s.length+1&&n<=4){cur.s.push(m[2]);return}
+      if(cur&&cur.k==='m'&&cur.n>=5&&n===1&&cur.t.length===1&&!/(^|\s)[Aa][.)]\s/.test(cur.t.join(' '))){cur.k='s';cur.s=[m[2]];return}
+      if(!used[n]&&n>=1&&n<=200){used[n]=1;cur={k:'m',n:n,t:[m[2]]};recs.push(cur);return}}
+    if(cur){if(cur.k==='s'&&cur.s.length)cur.s[cur.s.length-1]+=' '+l;else cur.t.push(l)}});
+  var items=[],mt=[],ST=['Statements 1, 2 and 3 are correct','Statements 1 and 3 are correct','Statements 2 and 4 are correct','Only statement 4 is correct','All four statements are correct'];
+  recs.forEach(function(r){
+    if(r.k==='h'&&r.h.length>=2)items.push(item({n:r.n,q:r.t.join(' ').trim(),o:r.h,a:-1}));
+    else if(r.k==='s')items.push(item({n:r.n,q:r.t.join(' ').trim()+'\n'+r.s.map(function(s,j){return (j+1)+'. '+s}).join('\n'),o:ST.slice(),a:-1}));
+    else if(r.k==='m')mt.push(r.n+'. '+r.t.join('\n'))});
+  var res=parseCore(mt.join('\n'),true);items=res.items.concat(items);
+  var E=null,ec=[];
+  esl.forEach(function(l){var m=l.match(/^(\d{1,2})\s*a\s*[.,)]\s*(.*)$/i);if(m){E={n:+m[1],t:[m[2]]};ec.push(E)}else if(E&&!/^(Any act|Time|DEPART)/i.test(l))E.t.push(l)});
+  ec.forEach(function(e){items.push({type:'essay',n:e.n,q:e.t.join('\n'),o:[],a:-1,e:''})});
+  items.sort(function(a,b){return (+a.n||0)-(+b.n||0)});
+  var nums=items.map(function(x){return +x.n}),miss=[];for(var q=1;q<=Math.max.apply(null,nums);q++)if(nums.indexOf(q)<0)miss.push(q);
+  res.items=items;res.warnings=['Exam paper layout recognised: '+items.length+' question(s) ('+ec.length+' essay). The paper has no answer key, so answers are blank.'+(miss.length?' Not found: '+miss.slice(0,40).join(', ')+(miss.length>40?'…':'')+'. Assertion/reason tables from photos are not read reliably; use the Gemini route for those pages.':'')];
+  return res}
 function parse(text,noAppendix){
+  if(!noAppendix){var PP=parsePaper(text);if(PP&&PP.items.length>=10)return PP}
+  var L0=String(text||'').replace(/\r\n?/g,'\n').split('\n'),keys=new Map(),at=-1;
+  var ROW=/^\s*(\d{1,4})\s*[.):\-]?\s+([TF]{2,10}|True|False|[A-E](?:\s*\/\s*[A-E])?)(?![A-Za-z])\s*(.*)$/i;
+  for(var i=L0.length-1;i>0;i--){if(!/^\s*(?:answer\s*key|answers|marking\s+key)\s*:?\s*$/i.test(L0[i]))continue;
+    var tail=L0.slice(i+1).filter(function(l){return l.trim()}),hit=tail.filter(function(l){return ROW.test(l)});
+    if(hit.length>=2&&hit.length>=tail.length*0.7){var ok=true;hit.forEach(function(l){var m=l.match(ROW),n=+m[1];if(keys.has(n))ok=false;keys.set(n,{v:m[2].toUpperCase().replace(/\s/g,''),note:m[3].trim()})});if(ok)at=i;else keys.clear()}
+    break}
+  if(at>=0){L0=L0.slice(0,at);while(L0.length){var z=L0[L0.length-1].trim();if(!z||(z===z.toUpperCase()&&/^[A-Z \-:]{4,}$/.test(z)&&!/^(TRUE|FALSE)$/.test(z)))L0.pop();else break}}
+  for(var j=0;j<L0.length-1;j++){if(/^\s*true\s*$/i.test(L0[j])&&/^\s*false\s*$/i.test(L0[j+1])){L0[j]='A. True';L0[j+1]='B. False';j++}}
+  var HD=/^\s*(?:headings?|options?|list)\s*:?\s*(.*)$/i;
+  for(var h=0;h<L0.length;h++){var hm=L0[h].match(HD);if(!hm)continue;
+    var hs=[],buf=hm[1],e=h+1;
+    while(e<L0.length&&!/^\s*\d{1,4}[.)]\s/.test(L0[e])){buf+='\n'+L0[e];e++}
+    buf.replace(/(?:^|\s)([A-J])[.)]\s+(.+?)(?=\s+[A-J][.)]\s|\n|$)/g,function(_,l,t){if(l.charCodeAt(0)-65===hs.length)hs.push(t.trim())});
+    if(hs.length<3)continue;
+    var nl=[];for(var x=e;x<L0.length;x++){nl.push(L0[x]);if(/^\s*\d{1,4}[.)]\s/.test(L0[x])&&!/^\s*[A-J][.)]\s/.test(L0[x+1]||'')){hs.forEach(function(t,i){nl.push(String.fromCharCode(65+i)+'. '+t)})}}
+    L0=L0.slice(0,h).concat(nl);break}
+  var res=parseCore(L0.join('\n'),noAppendix);
+  var SFX=/\s*[-\u2013(]\s*(true|false)\)?\s*$/i,more=[];
+  res.items=res.items.reduce(function(a,x){
+    if(x.type==='mcq'&&x.o&&x.o.length>=2&&x.o.every(function(s){return SFX.test(s)})&&!(x.o.length===2&&/^true$/i.test(x.o[0]))){
+      x.o.forEach(function(s,i){a.push(item({n:x.n+'.'+(i+1),q:x.q.replace(/[:\s]+$/,'')+': '+s.replace(SFX,''),o:['True','False'],a:/true/i.test(s.match(SFX)[1])?0:1,e:x.e}))});more.push(x.n)}
+    else a.push(x);return a},[]);
+  if(more.length)res.warnings.push('Question(s) '+more.join(', ')+' had True/False statements. Each became its own True/False question.');
+  if(!keys.size)return res;
+  var out=[],done=0,bad=[];
+  res.items.forEach(function(x){var k=x.type==='mcq'&&x.n!=null&&keys.get(+x.n);if(!k){out.push(x);return}
+    var o=x.o,tf=o.length===2&&/^true$/i.test(o[0])&&/^false$/i.test(o[1]);
+    if(/^[TF]{2,10}$/.test(k.v)){
+      if(k.v.length!==o.length){bad.push(x.n);out.push(x);return}
+      o.forEach(function(s,i){out.push(item({n:x.n+'.'+(i+1),q:x.q.replace(/[:\s]+$/,'')+': '+s.replace(/\s*[-\u2013(]\s*(?:true|false)\)?\s*$/i,''),o:['True','False'],a:k.v[i]==='T'?0:1,e:k.note}))});done++;return}
+    var a=tf&&/^(TRUE|T)$/.test(k.v)?0:tf&&/^(FALSE|F)$/.test(k.v)?1:(!tf||k.v.length===1)?'ABCDE'.indexOf(k.v.charAt(0)):-1;
+    if(a>=0&&a<o.length){x.a=a;done++;var note=k.note;if(k.v.indexOf('/')>0)note=('Key accepts '+k.v+'. '+note).trim();if(note&&!x.e)x.e=note}else bad.push(x.n);
+    out.push(x)});
+  res.items=out;res.warnings=res.warnings.filter(function(w){return !/no answer|without an answer/i.test(w)});
+  res.warnings.push('Answer key found in the file: '+done+' question(s) answered'+(bad.length?'; check question(s) '+bad.join(', ')+', the key does not fit the options':'')+'.');
+  return res;
+}
+function parseCore(text,noAppendix){
   var raw=stripFooterText(String(text||'').replace(/\r\n?/g,'\n').replace(/[ \t]/g,' '));
   var lines=[];raw.split('\n').forEach(function(l){l=l.trim();if(NOISE.test(l)||DIVIDER.test(l))return;if(!l){lines.push('');return}splitInline(l).split('\n').forEach(function(x){lines.push(x.trim())})});
   var ap=noAppendix?{lines:lines,appendix:null}:cutAppendix(lines);
@@ -10100,6 +10174,7 @@ function parse(text,noAppendix){
       finish();start(n,m[3]);return}
     if((m=line.match(ANS))&&cur){var r=m[1].trim(),lm=r.match(/^\(?([A-Ja-j])\)?(?![A-Za-z])/);
       if(cur.o.length){if(lm)cur.a=lm[1].toUpperCase().charCodeAt(0)-65;else cur.ansText=r;state='ans'}else{if(r)cur.model.push(r);state='model'}return}
+    if(cur&&!cur.o.length&&/^assertion\b/i.test(cur.stem.join(' '))&&/^reason\s*[:\-\u2013]/i.test(line)){cur.stem.push(line);return}
     if((m=line.match(EXP))&&cur){cur.e=add(cur.e,m[1]);state='exp';return}
     if((m=line.match(RUB))&&cur){if(m[1])cur.rubric.push(m[1]);state='rubric';return}
     if(state==='rubric'){var b=line.replace(/^\s*(?:[-•*]|\d+[.)]|[a-j][.)])\s*/,'');if(numbered||!wasBlank){cur.rubric.push(b);return}}
@@ -10130,7 +10205,7 @@ function parse(text,noAppendix){
       else if(c&&c.model)c.model+='\n'+l});}
   if(ck.key)applyKey(items,ck.key,false);else if(lk.key)applyKey(items,lk.key,false);
   var more=[];
-  if(ap.appendix){var used=useAppendix(items,ap.appendix);if(!used)return parse(text,true);more=used.warnings}
+  if(ap.appendix){var used=useAppendix(items,ap.appendix);if(!used)return parseCore(text,true);more=used.warnings}
   return {items:items,warnings:check(items,rejected,lines,ck.key||lk.key).concat(more)};
 }
 var KL='ABCDEFGHIJ';
@@ -10297,12 +10372,65 @@ function readHTML(src){
 
 /* ---------- files -> text ---------- */
 async function pdfLib(){if(!window.pdfjsLib)throw Error('The PDF reader is unavailable. Reload the app.');if(!window.pdfjsLib.GlobalWorkerOptions.workerSrc)window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';return window.pdfjsLib}
+/* Two-column photographed pages: find the gap between the columns so each column is read on its own */
+function colGap(cv){
+  try{var w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,g=new Float32Array(w*h),I=new Float64Array((w+1)*(h+1)),x,y;
+    for(y=0;y<h;y++){var rs=0;for(x=0;x<w;x++){var j=(y*w+x)*4,v=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];g[y*w+x]=v;rs+=v;I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+rs}}
+    var R=25,col=new Float64Array(w);
+    for(y=0;y<h;y++){var y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(x=0;x<w;x++){var x0=Math.max(0,x-R),x1=Math.min(w,x+R+1),m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));if(g[y*w+x]<m-28)col[x]++}}
+    var k=Math.max(3,Math.round(w*0.012)),sm=new Float64Array(w),acc=0,i;
+    for(i=0;i<w+k;i++){if(i<w)acc+=col[i];if(i>=k)acc-=col[i-k];if(i-((k/2)|0)>=0&&i-((k/2)|0)<w)sm[i-((k/2)|0)]=acc/k}
+    var lo=Math.floor(w*.35),hi=Math.floor(w*.65),best=lo;for(i=lo;i<hi;i++)if(sm[i]<sm[best])best=i;
+    var arr=Array.prototype.slice.call(sm,Math.floor(w*.1),Math.floor(w*.9)).sort(function(a,b){return a-b}),med=arr[arr.length>>1]||1;
+    return (sm[best]/med<0.3)?best:-1}catch(_){return -1}}
+/* Photo tilt: find the angle that makes text lines most horizontal, then rotate the page upright */
+function skewAngle(cv){
+  try{var W=Math.min(500,cv.width),H=Math.round(cv.height*W/cv.width),c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.drawImage(cv,0,0,W,H);
+    var d=x.getImageData(0,0,W,H).data,g=new Float32Array(W*H),I=new Float64Array((W+1)*(H+1)),i,j,y;
+    for(y=0;y<H;y++){var rs=0;for(i=0;i<W;i++){var k=(y*W+i)*4,v=0.299*d[k]+0.587*d[k+1]+0.114*d[k+2];g[y*W+i]=v;rs+=v;I[(y+1)*(W+1)+i+1]=I[y*(W+1)+i+1]+rs}}
+    var pts=[],R=9;
+    for(y=0;y<H;y++){var y0=Math.max(0,y-R),y1=Math.min(H,y+R+1);for(i=0;i<W;i++){var x0=Math.max(0,i-R),x1=Math.min(W,i+R+1),m=(I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0])/((x1-x0)*(y1-y0));if(g[y*W+i]<m-22)pts.push(i,y)}}
+    if(pts.length<800)return 0;
+    function score(a){var s=Math.sin(a),co=Math.cos(a),h=new Float64Array(H*2+W+10),off=W+5,n;for(n=0;n<pts.length;n+=2){h[Math.round(pts[n+1]*co-pts[n]*s)+off]++}var t=0;for(n=0;n<h.length;n++)t+=h[n]*h[n];return t}
+    var best=0,bs=-1,a,D=Math.PI/180;
+    for(a=-5;a<=5.001;a+=0.5){var sc=score(a*D);if(sc>bs){bs=sc;best=a}}
+    var c0=best;for(a=c0-0.5;a<=c0+0.501;a+=0.1){var sc2=score(a*D);if(sc2>bs){bs=sc2;best=a}}
+    return Math.abs(best)<0.4?0:best*D}catch(_){return 0}}
+function deskew(cv){var a=skewAngle(cv);if(!a)return cv;
+  var o=document.createElement('canvas'),w=cv.width,h=cv.height;o.width=w;o.height=h;var x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.translate(w/2,h/2);x.rotate(-a);x.drawImage(cv,-w/2,-h/2);return o}
+/* Curved/slanted gap between columns: find it band by band, fit a line, and blank each side of it */
+function gapLine(cv,gx){
+  try{var w=cv.width,h=cv.height,d=cv.getContext('2d').getImageData(0,0,w,h).data,g=new Float32Array(w*h),I=new Float64Array((w+1)*(h+1)),x,y;
+    for(y=0;y<h;y++){var rs=0;for(x=0;x<w;x++){var j=(y*w+x)*4,v=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];g[y*w+x]=v;rs+=v;I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+rs}}
+    var R=25,N=12,bh=Math.floor(h/N),pts=[],b,span=Math.round(w*0.1),k=Math.max(3,Math.round(w*0.012));
+    for(b=0;b<N;b++){var col=new Float64Array(w),ya=b*bh,yb=b*bh+bh;
+      for(y=ya;y<yb;y++){var y0=Math.max(0,y-R),y1=Math.min(h,y+R+1);for(x=gx-span-k;x<gx+span+k;x++){var x0=Math.max(0,x-R),x1=Math.min(w,x+R+1),m=(I[y1*(w+1)+x1]-I[y0*(w+1)+x1]-I[y1*(w+1)+x0]+I[y0*(w+1)+x0])/((x1-x0)*(y1-y0));if(g[y*w+x]<m-28)col[x]++}}
+      var best=-1,bv=1e9,tot=0,i;
+      for(x=gx-span;x<gx+span;x++){var s=0;for(i=0;i<k;i++)s+=col[x+i-(k>>1)];s/=k;tot+=s;if(s<bv){bv=s;best=x}}
+      if(best>=0&&bv<(tot/(2*span))*0.35)pts.push([ya+bh/2,best])}
+    if(pts.length<4)return {a:gx,b:0};
+    var n=pts.length,sy=0,sx=0,syy=0,sxy=0;pts.forEach(function(q){sy+=q[0];sx+=q[1];syy+=q[0]*q[0];sxy+=q[0]*q[1]});
+    var den=n*syy-sy*sy,sl=den?(n*sxy-sy*sx)/den:0,ic=(sx-sl*sy)/n;
+    var keep=pts.filter(function(q){return Math.abs(q[1]-(ic+sl*q[0]))<w*0.025});
+    if(keep.length>=4&&keep.length<n){n=keep.length;sy=sx=syy=sxy=0;keep.forEach(function(q){sy+=q[0];sx+=q[1];syy+=q[0]*q[0];sxy+=q[0]*q[1]});den=n*syy-sy*sy;sl=den?(n*sxy-sy*sx)/den:0;ic=(sx-sl*sy)/n}
+    return {a:ic,b:sl}}catch(_){return {a:gx,b:0}}}
+function colHalf(cv,L,side){var w=cv.width,h=cv.height,e=L.a+L.b*h,lo=Math.max(0,Math.floor(Math.min(L.a,e)-10)),hi=Math.min(w,Math.ceil(Math.max(L.a,e)+10)),m=document.createElement('canvas');m.width=w;m.height=h;var x=m.getContext('2d');x.drawImage(cv,0,0);x.fillStyle='#fff';
+  x.beginPath();if(side===0){x.moveTo(L.a+4,0);x.lineTo(w,0);x.lineTo(w,h);x.lineTo(e+4,h)}else{x.moveTo(0,0);x.lineTo(L.a-4,0);x.lineTo(e-4,h);x.lineTo(0,h)}
+  x.closePath();x.fill();
+  var a0=side===0?0:lo,a1=side===0?hi:w,o=document.createElement('canvas');o.width=a1-a0;o.height=h;o.getContext('2d').drawImage(m,a0,0,a1-a0,h,0,0,a1-a0,h);m.width=m.height=0;return o}
+async function ocrPage(cv0){
+  var cv=deskew(cv0),gx=colGap(cv),T=window.Tesseract;
+  if(gx<0)return (await T.recognize(cv,'eng')).data.text||'';
+  var out=[];
+  for(var s=0;s<2;s++){var a=s?gx-6:0,e=s?cv.width:gx+6,c=document.createElement('canvas');c.width=e-a;c.height=cv.height;c.getContext('2d').drawImage(cv,a,0,e-a,cv.height,0,0,e-a,cv.height);
+    out.push((await T.recognize(c,'eng',{tessedit_pageseg_mode:'4'})).data.text||'');c.width=c.height=0}
+  return out.join('\n')}
 async function readPDF(f,say){
   var lib=await pdfLib(),pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise,pages=[],failed=[],ocr=0;
-  for(var i=1;i<=pdf.numPages;i++){say('Reading page '+i+' of '+pdf.numPages+'…');var page=await pdf.getPage(i),c=await page.getTextContent(),t='',y=null;
-    c.items.forEach(function(it){var yy=it.transform?Math.round(it.transform[5]):y;if(y!==null&&Math.abs(yy-y)>3&&!/\n$/.test(t))t+='\n';t+=it.str;if(it.hasEOL){if(!/\n$/.test(t))t+='\n'}else if(it.str&&!/\s$/.test(it.str))t+=' ';y=yy});
+  for(var i=1;i<=pdf.numPages;i++){say('Reading page '+i+' of '+pdf.numPages+'…');var page=await pdf.getPage(i),c=await page.getTextContent(),t='',y=null,seen=[];
+    c.items.forEach(function(it){var tr=it.transform;if(tr&&it.str.trim()){var s=it.str.trim();if(seen.some(function(p){return p.s===s&&Math.abs(p.x-tr[4])<1.5&&Math.abs(p.y-tr[5])<1.5}))return;seen.push({s:s,x:tr[4],y:tr[5]})}var yy=it.transform?Math.round(it.transform[5]):y;if(y!==null&&Math.abs(yy-y)>3&&!/\n$/.test(t))t+='\n';t+=it.str;if(it.hasEOL){if(!/\n$/.test(t))t+='\n'}else if(it.str&&!/\s$/.test(it.str))t+=' ';y=yy});
     if(t.replace(/\s/g,'').length<25){
-      if(window.Tesseract){try{say('Scanning page '+i+' of '+pdf.numPages+' (OCR)…');var vp=page.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;var r=(await window.Tesseract.recognize(cv,'eng')).data.text||'';cv.width=cv.height=0;if(r.replace(/\s/g,'').length>t.replace(/\s/g,'').length){t=r;ocr++}}catch(_){failed.push(i)}}
+      if(window.Tesseract){try{say('Scanning page '+i+' of '+pdf.numPages+' (OCR)…');var vp=page.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;var r=await ocrPage(cv);cv.width=cv.height=0;if(r.replace(/\s/g,'').length>t.replace(/\s/g,'').length){t=r;ocr++}}catch(_){failed.push(i)}}
       else failed.push(i)}
     pages.push(t)}
   var w=[];if(failed.length)w.push('Could not scan page(s) '+failed.join(', ')+'. Scanning needs internet. Try “Read with Gemini”.');
@@ -10499,7 +10627,7 @@ function parseSections(pages){
   rows.forEach(function(r){var e=expect[r.key.replace(/^[^|]*\|/,'')];if(e!=null&&e!==r.mcq)warn.push(r.section+' \u203a '+r.sub+': the PDF says '+e+' questions but '+r.mcq+' were read.')});
   return {items:items,warnings:warn,rows:rows,sections:secs,stats:{removed:rm,skipped:skipped.length,expect:expect}}}
 
-window.mcStripFooters=stripFooterText;window.mcImport={parseSections:parseSections,secRows:secRows,applyMap:applyMap,bulkPreview:bulkPreview,bulkApply:bulkApply,rowKey:rowKey,parse:parse,read:read,questions:questions,textOf:textOf,applyKey:applyKey,matchKey:matchKey,dupNumbers:dupNumbers,sig:sig,fromData:fromData,resolve:resolve,readHTML:readHTML};
+window.mcStripFooters=stripFooterText;window.mcImport={gapLine:gapLine,colHalf:colHalf,colGap:colGap,deskew:deskew,skewAngle:skewAngle,parseSections:parseSections,secRows:secRows,applyMap:applyMap,bulkPreview:bulkPreview,bulkApply:bulkApply,rowKey:rowKey,parse:parse,read:read,questions:questions,textOf:textOf,applyKey:applyKey,matchKey:matchKey,dupNumbers:dupNumbers,sig:sig,fromData:fromData,resolve:resolve,readHTML:readHTML};
 })();
 </script>
 <script id="ni-patch">
